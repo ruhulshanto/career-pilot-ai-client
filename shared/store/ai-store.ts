@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 type AiState = {
-  activeTool: 'resume' | 'roadmap' | 'interview' | 'cover-letter' | 'jobs' | 'chatbot' | null;
+  activeTool: 'resume' | 'roadmap' | 'interview' | 'cover-letter' | 'jobs' | null;
   setActiveTool: (tool: AiState['activeTool']) => void;
   resetSessionState: () => void;
 };

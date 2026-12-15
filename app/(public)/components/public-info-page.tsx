@@ -1,9 +1,13 @@
+"use client";
+
 import Link from "next/link";
 import { ArrowRight, Compass, Layers3, ShieldCheck } from "lucide-react";
 import { CareerPilotTrajectoryIcon } from "@/shared/components/icons/CareerPilotTrajectoryIcon";
 
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
+import { getRoleDashboardHref } from "@/shared/lib/role-routing";
+import { useAuthStore } from "@/shared/store/auth-store";
 
 type PublicInfoPageProps = {
   eyebrow: string;
@@ -22,11 +26,19 @@ export function PublicInfoPage({
   ctaHref = "/register",
   ctaLabel = "Start free",
 }: PublicInfoPageProps) {
+  const { accessToken, role, hasHydrated } = useAuthStore();
+  const isAuthenticated = hasHydrated && Boolean(accessToken);
+  const resolvedHref =
+    isAuthenticated && ctaHref === "/register" ? getRoleDashboardHref(role) : ctaHref;
+  const resolvedLabel =
+    isAuthenticated && ctaHref === "/register" && ctaLabel === "Start free"
+      ? "Open Workspace"
+      : ctaLabel;
   const itemIcons = [Compass, Layers3, ShieldCheck, CareerPilotTrajectoryIcon] as const;
 
   return (
-    <section className="min-h-[calc(100vh-4rem)] bg-background px-4 pb-16 pt-28 text-foreground sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-5xl">
+    <section className="min-h-[calc(100vh-4rem)] bg-background px-4 pb-16 pt-28 text-foreground sm:px-6 lg:px-10 xl:px-14 2xl:px-16">
+      <div className="w-full">
         <p className="text-sm font-semibold uppercase tracking-[0.24em] text-primary">
           {eyebrow}
         </p>
@@ -39,8 +51,8 @@ export function PublicInfoPage({
 
         <div className="mt-8">
           <Button asChild>
-            <Link href={ctaHref}>
-              {ctaLabel}
+            <Link href={resolvedHref}>
+              {resolvedLabel}
               <ArrowRight className="h-4 w-4" />
             </Link>
           </Button>

@@ -9,7 +9,6 @@ import {
   BarChart3,
   SearchCheck,
   UsersRound,
-  Bot,
   UserCircle,
   Server
 } from "lucide-react";
@@ -38,7 +37,6 @@ export const NAVIGATION_CONFIG: Record<NonNullable<WorkspaceRole>, NavGroup[]> =
       label: "Home",
       items: [
         { id: "dashboard", label: "Dashboard Snapshot", icon: LayoutDashboard, path: "" },
-        { id: "copilot", label: "AI Copilot", icon: Bot, path: "chat" },
       ]
     },
     {
@@ -79,7 +77,6 @@ export const NAVIGATION_CONFIG: Record<NonNullable<WorkspaceRole>, NavGroup[]> =
       label: "Home",
       items: [
         { id: "dashboard", label: "Dashboard Snapshot", icon: LayoutDashboard, path: "" },
-        { id: "copilot", label: "AI Copilot", icon: Bot, path: "chat" },
       ]
     },
     {
@@ -123,7 +120,6 @@ export const NAVIGATION_CONFIG: Record<NonNullable<WorkspaceRole>, NavGroup[]> =
       label: "Home",
       items: [
         { id: "dashboard", label: "Admin dashboard", icon: LayoutDashboard, path: "" },
-        { id: "copilot", label: "AI Copilot", icon: Bot, path: "chat" },
       ]
     },
     {
@@ -166,8 +162,8 @@ export const NAVIGATION_CONFIG: Record<NonNullable<WorkspaceRole>, NavGroup[]> =
 export const BOTTOM_NAV_ITEMS: NavItem[] = [
   { id: "dashboard", label: "Home", icon: LayoutDashboard, path: "" },
   { id: "jobs", label: "Jobs", icon: Briefcase, path: "jobs" },
-  { id: "copilot", label: "AI Copilot", icon: Bot, path: "chat" }, // Special floating action
   { id: "resume", label: "Resume", icon: FileText, path: "resume" },
+  { id: "roadmap", label: "Roadmap", icon: Map, path: "roadmap" },
   { id: "menu", label: "Menu", icon: UserCircle, path: "#menu" }, // Triggers drawer
 ];
 

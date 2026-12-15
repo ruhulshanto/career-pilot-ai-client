@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CheckCircle2, Circle, FileText, MessageSquare, Route, Bot } from "lucide-react";
+import { CheckCircle2, Circle, FileText, MessageSquare, Route } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import type { CareerContext } from "@/services/api/career";
 import { useWorkspaceBase } from "@/shared/hooks/use-workspace-base";
@@ -26,12 +26,6 @@ const steps = [
     icon: MessageSquare,
     isComplete: (context?: CareerContext) => Boolean(context?.interview.latestSessionId),
   },
-  {
-    label: "Career Mentor",
-    path: "chat",
-    icon: Bot,
-    isComplete: (context?: CareerContext) => Boolean(context?.chatbot.latestSessionId),
-  },
 ];
 
 export function CareerJourneyHeader({
@@ -43,7 +37,7 @@ export function CareerJourneyHeader({
 
   return (
     <div className="mb-8 rounded-xl border border-border/80 bg-card p-3 shadow-sm">
-      <div className="grid gap-2 md:grid-cols-4">
+      <div className="grid gap-2 md:grid-cols-3">
         {steps.map((step, index) => {
           const complete = step.isComplete(context);
           const Icon = step.icon;

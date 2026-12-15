@@ -6,10 +6,8 @@ import { motion } from "framer-motion";
 import {
   ArrowRight,
   BarChart3,
-  Bot,
   BriefcaseBusiness,
   CheckCircle2,
-  ClipboardCheck,
   FileSearch,
   Gauge,
   Layers3,
@@ -21,6 +19,8 @@ import {
 import { CareerPilotTrajectoryIcon } from "@/shared/components/icons/CareerPilotTrajectoryIcon";
 
 import { Button } from "@/shared/components/ui/button";
+import { getRoleDashboardHref, getWorkspaceHref } from "@/shared/lib/role-routing";
+import { useAuthStore } from "@/shared/store/auth-store";
 import { cn } from "@/shared/lib/utils";
 
 const capabilities = [
@@ -59,11 +59,6 @@ const capabilities = [
     title: "Analytics Dashboard",
     description: "See progress from real resume, roadmap, interview, and application activity.",
   },
-  {
-    icon: Bot,
-    title: "AI Career Copilot",
-    description: "Ask targeted career questions and turn fuzzy goals into concrete next moves.",
-  },
 ] as const;
 
 const workflow = [
@@ -73,30 +68,6 @@ const workflow = [
   { label: "Prepare Interviews", detail: "Practice questions and feedback loops" },
   { label: "Track Applications", detail: "Saved, applied, interviewing, offer, rejected" },
   { label: "Improve Growth", detail: "Dashboard signals guide the next action" },
-] as const;
-
-const dashboardCards = [
-  {
-    title: "Next best action",
-    value: "Tailor resume for target role",
-    detail: "Based on latest resume and roadmap activity",
-  },
-  {
-    title: "Roadmap focus",
-    value: "Portfolio proof",
-    detail: "Current milestone emphasizes measurable project outcomes",
-  },
-  {
-    title: "Application pipeline",
-    value: "Interviewing",
-    detail: "Track real roles from job boards and company pages",
-  },
-] as const;
-
-const resumeFindings = [
-  "Summary is clear but should name one target role.",
-  "Project bullets need measurable outcomes and scope.",
-  "Missing keywords: accessibility, performance, testing.",
 ] as const;
 
 const philosophy = [
@@ -162,10 +133,15 @@ function ProductCard({
 }
 
 export function Features() {
+  const { accessToken, role, hasHydrated } = useAuthStore();
+  const isAuthenticated = hasHydrated && Boolean(accessToken);
+  const dashboardHref = getRoleDashboardHref(role);
+  const resumeHref = getWorkspaceHref(dashboardHref, "resume");
+
   return (
     <>
-      <section id="features" className="bg-background px-4 py-24 text-foreground sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-7xl">
+      <section id="features" className="bg-background px-4 py-24 text-foreground sm:px-6 lg:px-10 xl:px-14 2xl:px-16">
+        <div className="w-full">
           <SectionIntro
             eyebrow="Product capabilities"
             title="Everything a career workspace should connect."
@@ -198,8 +174,8 @@ export function Features() {
         </div>
       </section>
 
-      <section id="workflow" className="relative border-y border-border/50 bg-muted/30 px-4 py-24 text-foreground sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-7xl">
+      <section id="workflow" className="relative border-y border-border/50 bg-muted/30 px-4 py-24 text-foreground sm:px-6 lg:px-10 xl:px-14 2xl:px-16">
+        <div className="w-full">
           <SectionIntro
             eyebrow="Career Workflow"
             title="A guided product flow from resume to momentum."
@@ -233,205 +209,19 @@ export function Features() {
 
           <div className="mt-16 flex justify-center">
             <Button asChild variant="outline" className="rounded-full border-primary/20 bg-primary/5 text-primary hover:bg-primary/10">
-               <Link href="/register" className="gap-2">
-                 Begin your first flow <ArrowRight className="h-4 w-4" />
+               <Link href={isAuthenticated ? dashboardHref : "/register"} className="gap-2">
+                 {isAuthenticated ? "Open Workspace" : "Begin your first flow"} <ArrowRight className="h-4 w-4" />
                </Link>
             </Button>
           </div>
         </div>
       </section>
 
-      <section id="dashboard-preview" className="bg-background px-4 py-24 text-foreground sm:px-6 lg:px-8">
-        <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
-          <div>
-            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-4 py-2 text-sm font-medium text-primary">
-              <Layers3 className="h-4 w-4" />
-              Product Intelligence
-            </div>
-            <h2 className="text-3xl font-semibold tracking-tight sm:text-5xl">
-              A workspace that shows what to do next.
-            </h2>
-            <p className="mt-5 text-base leading-7 text-muted-foreground sm:text-lg">
-              Our dashboard is built around your real career activity: resume analysis,
-              roadmap progress, interview practice, and job tracking.
-            </p>
-          </div>
-
-          <ProductCard className="p-4 sm:p-5 border-border/60 shadow-xl shadow-primary/5">
-            <div className="rounded-xl border border-border/60 bg-background/50 overflow-hidden">
-              <div className="flex items-center justify-between border-b border-border/50 bg-muted/30 px-6 py-4">
-                <div className="flex items-center gap-4">
-                  {/* macOS style window controls for that premium 'app' feel */}
-                  <div className="hidden flex-row gap-1.5 sm:flex">
-                    <div className="h-2.5 w-2.5 rounded-full bg-border/60" />
-                    <div className="h-2.5 w-2.5 rounded-full bg-border/60" />
-                    <div className="h-2.5 w-2.5 rounded-full bg-border/60" />
-                  </div>
-                  <div className="h-4 w-px bg-border/50 hidden sm:block mx-1" />
-                  <div>
-                    <h4 className="text-sm font-bold tracking-tight text-foreground">Career Command Center</h4>
-                    <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground/70">
-                      Unified Dashboard
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2.5 rounded-xl border border-primary/20 bg-primary/10 px-3 py-2">
-                  <div className="relative flex h-2 w-2">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
-                    <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
-                  </div>
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-primary">Live Signals</span>
-                </div>
-              </div>
-              
-              <div className="grid gap-4 p-5 md:grid-cols-3">
-                {dashboardCards.map((card) => (
-                  <div
-                    key={card.title}
-                    className="rounded-xl border border-border/50 bg-card p-4 transition-colors hover:border-primary/30"
-                  >
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-                      {card.title}
-                    </p>
-                    <p className="mt-4 text-sm font-bold text-foreground">
-                      {card.value}
-                    </p>
-                    <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                      {card.detail}
-                    </p>
-                  </div>
-                ))}
-              </div>
-
-              <div className="grid gap-4 border-t border-border/50 p-5 md:grid-cols-[1fr_0.8fr] bg-muted/5">
-                <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
-                  <div className="mb-4 flex items-center justify-between">
-                    <p className="text-sm font-bold text-foreground">Roadmap Progress</p>
-                    <Route className="h-4 w-4 text-primary" />
-                  </div>
-                  <div className="space-y-3">
-                    {["Profile clarity", "Portfolio project", "Interview practice"].map((item, index) => (
-                      <div key={item} className="flex items-center gap-3">
-                        <CheckCircle2
-                          className={cn(
-                            "h-4 w-4",
-                            index === 0 ? "text-primary" : "text-muted-foreground/40",
-                          )}
-                        />
-                        <span className="text-xs font-medium text-muted-foreground">{item}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                <div className="rounded-xl border border-border/60 bg-card p-4 shadow-sm">
-                  <div className="mb-4 flex items-center justify-between">
-                    <p className="text-sm font-bold text-foreground">AI Intelligence</p>
-                    <CareerPilotTrajectoryIcon className="h-4 w-4 text-primary" />
-                  </div>
-                  <p className="text-xs leading-relaxed text-muted-foreground">
-                    Your strongest next move is to align resume evidence with
-                    the role you are actively targeting.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </ProductCard>
-        </div>
-      </section>
-
-      <section id="resume-analysis" className="border-y border-border/50 bg-muted/20 px-4 py-24 text-foreground sm:px-6 lg:px-8">
-        <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
-          <ProductCard className="p-4 sm:p-6 border-border/60 shadow-2xl shadow-primary/5">
-            <div className="rounded-2xl border border-border/50 bg-background/60 p-5 sm:p-8 backdrop-blur-sm">
-              <div className="mb-8 flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex items-center gap-4">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                    <ClipboardCheck className="h-6 w-6" />
-                  </div>
-                  <div>
-                    <h4 className="text-base font-bold text-foreground">Sample Analysis</h4>
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">
-                      Senior Frontend Engineer
-                    </p>
-                  </div>
-                </div>
-                <div className="inline-flex flex-col items-center justify-center rounded-2xl border border-primary/20 bg-primary/5 px-6 py-3">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-primary/70 mb-1">ATS Optimization</p>
-                  <p className="text-3xl font-black tracking-tighter text-primary">82<span className="text-lg opacity-40">/100</span></p>
-                </div>
-              </div>
-
-              <div className="grid gap-6 md:grid-cols-2">
-                <div className="rounded-2xl border border-border/40 bg-card/40 p-5 shadow-sm">
-                  <div className="mb-4 flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 text-primary" />
-                    <span className="text-xs font-bold uppercase tracking-wider text-foreground/80">Strengths</span>
-                  </div>
-                  <div className="space-y-3">
-                    {["Clear frontend signal", "Relevant JS stack", "Role alignment"].map((item) => (
-                      <div key={item} className="flex items-center gap-3 text-xs font-medium text-muted-foreground">
-                        <div className="h-1.5 w-1.5 rounded-full bg-primary/30" />
-                        {item}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="rounded-2xl border border-border/40 bg-card/40 p-5 shadow-sm">
-                  <div className="mb-4 flex items-center gap-2">
-                    <Target className="h-4 w-4 text-primary" />
-                    <span className="text-xs font-bold uppercase tracking-wider text-foreground/80">Missing Evidence</span>
-                  </div>
-                  <div className="space-y-3">
-                    {resumeFindings.map((item) => (
-                      <div key={item} className="flex items-start gap-3 text-xs font-medium text-muted-foreground leading-relaxed">
-                        <div className="mt-1.5 h-1 w-3 shrink-0 rounded-full bg-primary/20" />
-                        {item}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-6 rounded-2xl border border-primary/20 bg-primary/5 p-5 shadow-inner">
-                <div className="mb-3 flex items-center gap-2">
-                   <CareerPilotTrajectoryIcon className="h-4 w-4 text-primary" />
-                   <span className="text-[10px] font-bold uppercase tracking-widest text-primary">Strategic Advice</span>
-                </div>
-                <p className="text-xs font-medium leading-relaxed text-muted-foreground/90">
-                  Lead with a target-role summary, then rewrite each project
-                  bullet around action, scope, metric, and business outcome.
-                </p>
-              </div>
-            </div>
-          </ProductCard>
-
-          <div className="lg:pl-6">
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-4 py-2 text-sm font-medium text-primary">
-              <ClipboardCheck className="h-4 w-4" />
-              Resume + AI Analysis
-            </div>
-            <h2 className="text-balance text-4xl font-bold leading-[1.1] tracking-tight text-foreground sm:text-5xl">
-              Useful feedback, not <span className="text-primary">vague resume tips.</span>
-            </h2>
-            <p className="mt-6 text-lg leading-relaxed text-muted-foreground">
-              Career Pilot AI makes feedback operational: identifying exactly what is strong,
-              what is missing, and the precise edits required before your next application.
-            </p>
-            <div className="mt-10 flex flex-col gap-4 sm:flex-row">
-               <Button asChild size="lg" className="rounded-xl px-8 shadow-lg shadow-primary/20">
-                  <Link href="/register">Try Free Analysis</Link>
-               </Button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="philosophy" className="relative overflow-hidden bg-background px-4 py-24 text-foreground sm:px-6 lg:px-8">
+      <section id="philosophy" className="relative overflow-hidden bg-background px-4 py-24 text-foreground sm:px-6 lg:px-10 xl:px-14 2xl:px-16">
         {/* Subtle background aesthetics */}
         <div className="absolute left-1/2 top-1/2 -z-10 h-[500px] w-[500px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/5 blur-[120px]" />
         
-        <div className="mx-auto max-w-7xl">
+        <div className="w-full">
           <SectionIntro
             eyebrow="Product Philosophy"
             title="Built for professionals, not demo theater."
@@ -464,8 +254,8 @@ export function Features() {
         </div>
       </section>
 
-      <section id="cta" className="relative px-4 pb-24 text-foreground sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-7xl">
+      <section id="cta" className="relative px-4 pb-24 text-foreground sm:px-6 lg:px-10 xl:px-14 2xl:px-16">
+        <div className="w-full">
           <ProductCard className="relative overflow-hidden border-primary/20 bg-card p-10 sm:p-16 lg:p-20 shadow-2xl shadow-primary/5">
             {/* ── Cinematic Backgrounds ── */}
             <div className="absolute inset-0 bg-grid-pattern opacity-[0.03]" />
@@ -495,7 +285,7 @@ export function Features() {
 
               <div className="mt-12 flex flex-col items-center justify-center gap-4 sm:flex-row">
                 <Button asChild size="xl" className="h-14 rounded-2xl px-10 text-base shadow-xl shadow-primary/20 transition-all hover:scale-[1.02] active:scale-[0.98]">
-                  <Link href="/register" className="gap-2">
+                  <Link href={isAuthenticated ? resumeHref : "/register"} className="gap-2">
                     Analyze Your Resume <ArrowRight className="h-5 w-5" />
                   </Link>
                 </Button>

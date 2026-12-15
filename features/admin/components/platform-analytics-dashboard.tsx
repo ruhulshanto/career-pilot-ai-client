@@ -79,7 +79,7 @@ export function PlatformAnalyticsDashboard() {
             Platform Telemetry & AI Analytics Hub
           </h2>
           <p className="text-sm text-muted-foreground mt-1">
-            Real-time monitoring of user engagement, AI Copilot token consumption, and distributed queue health.
+            Real-time monitoring of user engagement, AI analysis token consumption, and distributed queue health.
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -118,7 +118,7 @@ export function PlatformAnalyticsDashboard() {
               <CardTitle className="text-lg font-bold flex items-center justify-between">
                 <span className="flex items-center gap-2">
                   <Bot className="h-5 w-5 text-primary" />
-                  AI Copilot & LLM Telemetry
+                  AI & LLM Telemetry
                 </span>
                 <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-primary/10 text-primary border border-primary/20">
                   {formatNumber(data.aiUsage.totalTokens)} Total Tokens
@@ -758,7 +758,7 @@ function GrowthTrendsChart({ trends }: { trends: AdminDashboardData["charts"]["t
             <span className="h-3 w-3 rounded-full bg-emerald-500 shadow-sm" /> Interview Studio
           </span>
           <span className="flex items-center gap-2 text-foreground">
-            <span className="h-3 w-3 rounded-full bg-purple-500 shadow-sm" /> AI Copilot Prompts
+            <span className="h-3 w-3 rounded-full bg-purple-500 shadow-sm" /> AI Prompts
           </span>
         </div>
 

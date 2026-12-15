@@ -11,7 +11,7 @@ export default function AuthLayout({ children }: PropsWithChildren) {
       <div className="pointer-events-none absolute inset-0 bg-grid-pattern opacity-60" />
 
       <header className="sticky top-0 z-40 shrink-0 border-b border-border/40 bg-background/60 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
+        <div className="flex h-16 w-full items-center justify-between px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-16">
           <BrandLogo variant="navbar" className="hover:scale-105" />
           <div className="hidden items-center gap-4 sm:flex">
             <Link
@@ -31,7 +31,7 @@ export default function AuthLayout({ children }: PropsWithChildren) {
         </div>
       </header>
 
-      <main className="relative z-10 mx-auto grid w-full max-w-[1120px] flex-1 items-center gap-6 px-4 py-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(380px,420px)] lg:gap-10 lg:py-4 xl:gap-14">
+      <main className="relative z-10 grid w-full flex-1 items-center gap-6 px-4 py-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(380px,460px)] lg:gap-10 lg:px-10 lg:py-4 xl:gap-16 xl:px-14 2xl:px-16">
         <section className="hidden max-w-[620px] lg:block">
           <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-4 py-2 text-sm font-medium text-primary">
             <CareerPilotTrajectoryIcon className="h-4 w-4" />

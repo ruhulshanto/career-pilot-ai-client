@@ -364,7 +364,7 @@ export function SystemHealthDashboard() {
             <CardTitle className="text-base font-bold flex items-center justify-between">
               <span className="flex items-center gap-2">
                 <Bot className="h-4 w-4 text-primary" />
-                AI Copilot Providers
+                AI Providers
               </span>
               <span className={cn(
                 "px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wider border",

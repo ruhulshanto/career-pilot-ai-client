@@ -201,7 +201,7 @@ export function AdminUserProfileModal({ userId, onClose }: AdminUserProfileModal
               {/* AI Consumption Section */}
               <div className="space-y-3">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                  AI Copilot Consumption
+                  AI Analysis Consumption
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="rounded-xl border border-border/60 bg-muted/20 p-4 flex items-center gap-4 shadow-sm">

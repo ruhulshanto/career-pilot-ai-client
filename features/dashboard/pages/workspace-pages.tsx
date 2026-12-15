@@ -33,7 +33,6 @@ import { DashboardSkillGaps } from "@/features/dashboard/components/dashboard-sk
 import { DashboardSummaryCards } from "@/features/dashboard/components/dashboard-summary-cards";
 import { JobGoalPanel } from "@/features/dashboard/components/job-goal-panel";
 import { SkillAnalysisDetail } from "@/features/dashboard/components/skill-analysis-detail";
-import { ChatbotPanel } from "@/features/chatbot/components/chatbot-panel";
 import { InterviewHistory } from "@/features/interview/components/interview-history";
 import { InterviewSimulationCard } from "@/features/interview/components/simulation-card";
 import { NotificationList } from "@/features/notifications/components/notification-list";
@@ -387,23 +386,6 @@ export function WorkspaceJobMatchesPage() {
             <JobGoalPanel summary={data} />
           </div>
         )}
-      </div>
-    </DashboardShell>
-  );
-}
-
-export function WorkspaceChatPage() {
-  return (
-    <DashboardShell
-      title="Career Assistant"
-      description="Ask questions, run simulations, and get immediate career guidance from the AI assistant."
-    >
-      <div className="space-y-6">
-        <WalkthroughTip
-          title="Mentor walkthrough"
-          description="Ask for a weekly plan, resume bullet feedback, interview practice ideas, or the next action from your career context."
-        />
-        <ChatbotPanel />
       </div>
     </DashboardShell>
   );

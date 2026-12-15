@@ -1,131 +1,158 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
   BriefcaseBusiness,
   FileSearch,
-  MessageSquareText,
   Route,
-  ShieldCheck,
 } from "lucide-react";
-import { CareerPilotTrajectoryIcon } from "@/shared/components/icons/CareerPilotTrajectoryIcon";
 
 import { Button } from "@/shared/components/ui/button";
-import { HomepageAssistant } from "../components/homepage-assistant";
+import { getRoleDashboardHref, getWorkspaceHref } from "@/shared/lib/role-routing";
+import { useAuthStore } from "@/shared/store/auth-store";
 
-const productSignals = [
-  { icon: FileSearch, label: "Resume analysis" },
-  { icon: Route, label: "Career roadmap" },
-  { icon: MessageSquareText, label: "Interview coaching" },
-  { icon: BriefcaseBusiness, label: "Job tracking" },
+const coreWorkflow = [
+  {
+    step: "01",
+    icon: FileSearch,
+    title: "CV & Skill Analysis",
+    description: "Instant ATS score, strengths, and missing skill detection from your CV.",
+  },
+  {
+    step: "02",
+    icon: BriefcaseBusiness,
+    title: "Job Role Matching",
+    description: "Targeted job recommendations aligned with your verified experience.",
+  },
+  {
+    step: "03",
+    icon: Route,
+    title: "Career Goal Roadmap",
+    description: "Clear, step-by-step milestones to reach your long-term target role.",
+  },
 ] as const;
 
 export function Hero() {
+  const { accessToken, role, hasHydrated } = useAuthStore();
+  const isAuthenticated = hasHydrated && Boolean(accessToken);
+  const dashboardHref = getRoleDashboardHref(role);
+  const resumeHref = getWorkspaceHref(dashboardHref, "resume");
+
   return (
-    <section className="dark-workspace-bg relative overflow-hidden bg-background pt-20 text-foreground sm:pt-32">
-      {/* ── Cinematic Backgrounds ── */}
-      <div className="absolute inset-0 bg-grid-pattern opacity-40 [mask-image:radial-gradient(ellipse_at_center,black_20%,transparent_90%)]" />
-      
-      {/* Dynamic Aurora Glows */}
-      <div className="absolute left-[10%] top-[15%] h-[400px] w-[400px] -translate-x-1/2 rounded-full bg-primary/20 blur-[120px] animate-pulse" />
-      <div className="absolute right-[5%] top-[20%] h-[500px] w-[500px] rounded-full bg-accent/15 blur-[140px]" />
-      
-      <div className="relative mx-auto grid min-h-[calc(100vh-4rem)] max-w-7xl items-center gap-12 px-4 pb-20 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20 lg:px-8">
-        <div className="max-w-2xl">
-          {/* ── Eyebrow Badge ── */}
+    <section className="relative isolate flex min-h-screen w-full items-center overflow-hidden bg-background pb-14 pt-28 text-foreground transition-colors duration-300 sm:pb-16 sm:pt-32">
+      {/* Single 4K architectural workspace image shared across Light & Dark modes */}
+      <div className="pointer-events-none absolute inset-0 -z-20">
+        <Image
+          src="/hero-career-bg.jpg"
+          alt="Modern executive workspace overlooking city skyline"
+          fill
+          priority
+          quality={95}
+          sizes="100vw"
+          className="object-cover object-center brightness-[1.32] contrast-[0.90] saturate-[0.95] transition-all duration-300 dark:brightness-100 dark:contrast-100 dark:saturate-100"
+        />
+      </div>
+
+      {/* Left-to-right gradient: image stays subtly visible behind left headline, opening up clearly toward the right */}
+      <div
+        className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(90deg,hsl(var(--background)/0.80)_0%,hsl(var(--background)/0.70)_28%,hsl(var(--background)/0.42)_48%,hsl(var(--background)/0.10)_68%,transparent_100%)] dark:bg-[linear-gradient(90deg,hsl(var(--background)/0.88)_0%,hsl(var(--background)/0.76)_30%,hsl(var(--background)/0.48)_50%,hsl(var(--background)/0.12)_68%,transparent_100%)]"
+      />
+
+      {/* Low-profile bottom & top blend: keeps 01-03 plain text crisp while preserving full view of the desk & skyline */}
+      <div
+        className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(0deg,hsl(var(--background)/0.92)_0%,hsl(var(--background)/0.75)_15%,hsl(var(--background)/0.28)_26%,transparent_36%)] dark:bg-[linear-gradient(0deg,hsl(var(--background)/0.94)_0%,hsl(var(--background)/0.78)_16%,hsl(var(--background)/0.38)_28%,transparent_40%)]"
+      />
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-24 bg-gradient-to-b from-background/45 to-transparent dark:from-background/55"
+      />
+
+      <div className="relative flex min-h-[calc(100vh-11rem)] w-full flex-col justify-between px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-16">
+        <div className="my-auto max-w-2xl py-6">
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="mb-8 inline-flex items-center gap-2 rounded-full border border-primary/25 bg-primary/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.15em] text-primary shadow-[0_0_15px_rgba(var(--primary-rgb),0.1)]"
+            transition={{ duration: 0.45 }}
+            className="inline-flex items-center gap-2 rounded-full border border-foreground/15 bg-background/75 px-4 py-1.5 text-xs font-medium tracking-wide text-foreground shadow-sm backdrop-blur-md"
           >
-            <CareerPilotTrajectoryIcon className="h-4 w-4" />
-            AI Career Operating System
+            CV Analysis · Job Matching · Career Roadmap
           </motion.div>
 
           <motion.h1
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.1 }}
-            className="text-balance text-5xl font-bold leading-[1.05] tracking-tight text-foreground sm:text-6xl lg:text-7xl"
+            transition={{ duration: 0.55, delay: 0.08 }}
+            className="mb-0 mt-6 text-balance text-4xl font-bold leading-[1.08] tracking-tight text-foreground sm:text-5xl lg:text-6xl"
           >
-            Navigate your career with AI precision
+            Analyze your CV. Unlock the right jobs and career roadmap.
           </motion.h1>
 
           <motion.p
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-            className="mt-8 max-w-xl text-lg leading-relaxed text-muted-foreground/90 sm:text-xl"
+            transition={{ duration: 0.55, delay: 0.16 }}
+            className="mb-0 mt-6 max-w-xl text-base leading-relaxed text-foreground/85 sm:text-lg"
           >
-            Experience the future of professional growth. Analyze your resume, 
-            map your roadmap, and practice interviews in one unified workspace.
+            Upload your resume to uncover skill gaps and ATS readiness, discover
+            job roles matched to your profile, and follow a personalized roadmap
+            built around your career goals.
           </motion.p>
 
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.3 }}
-            className="mt-10 flex flex-col gap-4 sm:flex-row"
+            transition={{ duration: 0.55, delay: 0.24 }}
+            className="mt-9 flex flex-col gap-3.5 sm:flex-row sm:items-center"
           >
-            <Button asChild size="xl" className="group rounded-2xl px-8 shadow-xl shadow-primary/15 transition-all hover:scale-[1.02] active:scale-[0.98]">
-              <Link href="/register">
-                Get Started Free
-                <ArrowRight className="ml-2 h-5 w-5 transition-transform group-hover:translate-x-1" />
+            <Button
+              asChild
+              size="xl"
+              className="group rounded-xl bg-foreground px-7 font-semibold text-background shadow-lg transition-all hover:bg-foreground/90"
+            >
+              <Link href={isAuthenticated ? dashboardHref : "/register"}>
+                {isAuthenticated ? "Open Workspace" : "Get Started Free"}
+                <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
+              </Link>
+            </Button>
+
+            <Button
+              asChild
+              size="xl"
+              variant="outline"
+              className="rounded-xl border-foreground/20 bg-background/65 px-6 font-medium text-foreground shadow-sm backdrop-blur-md transition-all hover:bg-background/85"
+            >
+              <Link href={isAuthenticated ? resumeHref : "#workflow"}>
+                {isAuthenticated ? "Analyze Your CV" : "See How It Works"}
               </Link>
             </Button>
           </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.8, delay: 0.5 }}
-            className="mt-14 flex items-center gap-4 text-xs font-medium uppercase tracking-widest text-muted-foreground/50"
-          >
-            <ShieldCheck className="h-4 w-4" />
-            <span>Private • Secure • Professional</span>
-          </motion.div>
         </div>
 
+        {/* Clean plain-text workflow summary bar */}
         <motion.div
-          initial={{ opacity: 0, scale: 0.95, x: 20 }}
-          animate={{ opacity: 1, scale: 1, x: 0 }}
-          transition={{ duration: 0.8, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
-          className="relative lg:mt-0"
-          id="assistant"
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, delay: 0.32 }}
+          className="mt-12 grid w-full grid-cols-1 gap-6 border-t border-foreground/15 pt-7 sm:grid-cols-3 lg:gap-10"
         >
-          {/* Glassmorphic Decoration */}
-          <div className="absolute -inset-10 z-0 rounded-[3rem] bg-gradient-to-br from-primary/10 via-transparent to-accent/10 blur-3xl opacity-50" />
-          
-          <div className="relative z-10 transition-transform duration-500 hover:scale-[1.01]">
-             <HomepageAssistant />
-          </div>
-
-          {/* Floating Aesthetic Elements */}
-          <motion.div 
-            animate={{ y: [0, -15, 0], rotate: [0, 5, 0] }}
-            transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-            className="absolute -right-8 -top-8 hidden h-24 w-24 rounded-3xl border border-border/40 bg-card/60 p-4 shadow-2xl backdrop-blur-xl lg:flex lg:flex-col lg:justify-between"
-          >
-            <div className="h-2 w-1/2 rounded-full bg-primary/30" />
-            <div className="h-2 w-full rounded-full bg-primary/10" />
-            <div className="h-2 w-3/4 rounded-full bg-primary/10" />
-          </motion.div>
-
-          <motion.div 
-            animate={{ y: [0, 15, 0], rotate: [0, -5, 0] }}
-            transition={{ duration: 7, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-            className="absolute -left-12 -bottom-10 hidden h-32 w-32 rounded-3xl border border-border/30 bg-card/40 p-4 shadow-2xl backdrop-blur-lg lg:flex lg:flex-col lg:justify-center lg:gap-3"
-          >
-             <div className="flex items-center gap-2">
-                <div className="h-2 w-2 rounded-full bg-accent" />
-                <div className="h-2 w-12 rounded-full bg-accent/20" />
-             </div>
-             <div className="h-2 w-full rounded-full bg-foreground/5" />
-             <div className="h-2 w-2/3 rounded-full bg-foreground/5" />
-          </motion.div>
+          {coreWorkflow.map((item) => (
+            <div key={item.step} className="space-y-1.5">
+              <div className="flex items-center gap-2.5">
+                <item.icon className="h-4 w-4 shrink-0 text-foreground" />
+                <span className="font-mono text-xs font-semibold tracking-wider text-foreground/75">
+                  {item.step}
+                </span>
+              </div>
+              <h2 className="mb-0 text-sm font-semibold tracking-tight text-foreground sm:text-base">
+                {item.title}
+              </h2>
+              <p className="mb-0 text-xs leading-relaxed text-foreground/85 sm:text-sm">
+                {item.description}
+              </p>
+            </div>
+          ))}
         </motion.div>
       </div>
     </section>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -44,9 +44,13 @@ interface AuthFormProps {
 export const AuthForm = ({ mode }: AuthFormProps) => {
   const router = useRouter();
   const { toast } = useToast();
+  const accessToken = useAuthStore((state) => state.accessToken);
+  const role = useAuthStore((state) => state.role);
+  const hasHydrated = useAuthStore((state) => state.hasHydrated);
   const setSession = useAuthStore((state) => state.setSession);
   const [nextPath, setNextPath] = useState("/");
   const [demoRoleLoading, setDemoRoleLoading] = useState<"USER" | "ADMIN" | "MENTOR" | null>(null);
+  const isCompletingAuthRef = useRef(false);
 
   const loginMutation = useLoginMutation();
   const signupMutation = useSignupMutation();
@@ -57,6 +61,17 @@ export const AuthForm = ({ mode }: AuthFormProps) => {
       setNextPath(next);
     }
   }, []);
+
+  useEffect(() => {
+    if (!hasHydrated || !accessToken || isCompletingAuthRef.current) return;
+
+    const rolePath = getRoleDashboardHref(role);
+    const targetPath =
+      nextPath && nextPath !== "/" && nextPath.startsWith(rolePath)
+        ? nextPath
+        : rolePath;
+    router.replace(targetPath);
+  }, [accessToken, hasHydrated, nextPath, role, router]);
 
   const loginForm = useForm<LoginSchema>({
     resolver: zodResolver(loginSchema),
@@ -130,6 +145,7 @@ export const AuthForm = ({ mode }: AuthFormProps) => {
   });
 
   const finishAuth = (response: Awaited<ReturnType<typeof authApi.demoLogin>>, fallbackPath = nextPath) => {
+    isCompletingAuthRef.current = true;
     setSession({
       accessToken: response.data.accessToken,
       role: response.data.user.role,

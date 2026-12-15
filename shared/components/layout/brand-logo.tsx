@@ -8,12 +8,14 @@ import { CareerPilotTrajectoryIcon } from "@/shared/components/icons/CareerPilot
 interface BrandLogoProps {
   variant?: "navbar" | "sidebar" | "footer";
   collapsed?: boolean;
+  inverted?: boolean;
   className?: string;
 }
 
 export function BrandLogo({
   variant = "navbar",
   collapsed = false,
+  inverted = false,
   className,
 }: BrandLogoProps) {
   const [isHovered, setIsHovered] = useState(false);
@@ -44,7 +46,7 @@ export function BrandLogo({
         <CareerPilotTrajectoryIcon
           isHovered={isHovered}
           isClicked={isClicked}
-          className="text-primary"
+          className={inverted ? "text-white" : "text-primary"}
         />
       </div>
 
@@ -55,7 +57,13 @@ export function BrandLogo({
             <span
               className={cn(
                 "text-[11px] font-light uppercase tracking-[0.2em] transition-all duration-300",
-                isHovered ? "text-foreground/60" : "text-foreground/45"
+                inverted
+                  ? isHovered
+                    ? "text-white/85"
+                    : "text-white/70"
+                  : isHovered
+                    ? "text-foreground/60"
+                    : "text-foreground/45"
               )}
             >
               Career
@@ -63,7 +71,11 @@ export function BrandLogo({
             <span
               className={cn(
                 "text-[15px] font-semibold tracking-[-0.02em] transition-all duration-300",
-                isHovered ? "text-foreground" : "text-foreground/90"
+                inverted
+                  ? "text-white"
+                  : isHovered
+                    ? "text-foreground"
+                    : "text-foreground/90"
               )}
             >
               Pilot

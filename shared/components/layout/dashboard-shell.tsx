@@ -3,22 +3,17 @@
 import { useEffect, type PropsWithChildren, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
+import { Menu } from "lucide-react";
 import { motion } from "framer-motion";
-import dynamic from "next/dynamic";
 
 import { Sidebar } from "./sidebar";
-import { Topbar } from "./topbar";
+import { Button } from "@/shared/components/ui/button";
 
 import { careerApi } from "@/services/api/career";
 import { CareerJourneyHeader } from "@/features/career/components/career-journey-header";
 import { useUiStore } from "@/shared/store/ui-store";
 import { useAiContextStore } from "@/shared/store/ai-context-store";
 import { useKeyboardShortcuts } from "@/shared/hooks/use-keyboard-shortcuts";
-
-// Dynamic imports for heavy UI overlays
-// ssr: false prevents hydration mismatches and saves initial bundle size
-const CommandPalette = dynamic(() => import("../navigation/command-palette"), { ssr: false });
-const AiDrawer = dynamic(() => import("../navigation/ai-drawer"), { ssr: false });
 
 interface DashboardShellProps {
   title: string;
@@ -34,10 +29,10 @@ export function DashboardShell({
 }: PropsWithChildren<DashboardShellProps>) {
   const pathname = usePathname();
   
-  const { closeAllDrawers } = useUiStore();
+  const { closeAllDrawers, toggleMobileDrawer } = useUiStore();
   const updateAiContext = useAiContextStore((s) => s.updateContext);
 
-  // Initialize global keyboard shortcuts (Cmd+K, Cmd+J, Esc)
+  // Initialize global keyboard shortcuts (Esc)
   useKeyboardShortcuts();
 
   // Close overlays on route change and update AI context
@@ -61,10 +56,24 @@ export function DashboardShell({
       <Sidebar />
 
       <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
-        <Topbar title={title} />
+        {/* Mobile-only navigation trigger */}
+        <div className="flex h-12 shrink-0 items-center gap-3 border-b border-border/40 bg-card/80 px-4 backdrop-blur-xl md:hidden">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={toggleMobileDrawer}
+            className="h-8 w-8 shrink-0 text-foreground"
+            aria-label="Open navigation menu"
+          >
+            <Menu className="h-4 w-4" />
+          </Button>
+          <span className="truncate text-sm font-semibold text-foreground">
+            {title || "Dashboard"}
+          </span>
+        </div>
 
         <main className="dark-content-layer min-h-0 flex-1 overflow-y-auto overflow-x-hidden scroll-smooth">
-          <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8 mb-16 md:mb-0">
+          <div className="w-full px-4 py-6 sm:px-6 lg:px-8 xl:px-10 lg:py-8">
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
@@ -101,10 +110,6 @@ export function DashboardShell({
           </div>
         </main>
       </div>
-
-      {/* Global Overlays - Dynamically Imported */}
-      <CommandPalette />
-      <AiDrawer />
     </div>
   );
 }

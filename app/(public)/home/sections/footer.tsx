@@ -22,7 +22,7 @@ const footerGroups = [
       { label: "FAQ", href: "/faq" },
       { label: "Resume Analysis", href: "/dashboard/user/resume" },
       { label: "Roadmaps", href: "/dashboard/user/roadmap" },
-      { label: "AI Assistant", href: "/#assistant" },
+      { label: "Job Hub", href: "/dashboard/user/jobs" },
     ],
   },
   {
@@ -48,7 +48,7 @@ export function Footer() {
       {/* Background Aesthetic */}
       <div className="absolute -bottom-24 -left-24 h-96 w-96 rounded-full bg-primary/5 blur-[120px]" />
       
-      <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="relative z-10 w-full px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-16">
         <div className="grid gap-16 lg:grid-cols-[1.5fr_2.5fr]">
           {/* Brand & Mission Column */}
           <div className="flex flex-col items-start">

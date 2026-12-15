@@ -68,7 +68,7 @@ function PublicProfileSkeleton() {
   return (
     <main className="min-h-screen bg-background pb-20">
       <div className="h-56 md:h-72 w-full bg-muted/30 animate-pulse" />
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+      <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-16">
         <div className="relative -mt-24 sm:-mt-32 mb-10 flex flex-col md:flex-row gap-6 md:items-end">
           <div className="h-32 w-32 sm:h-40 sm:w-40 shrink-0 rounded-3xl border-4 border-background bg-muted/60 animate-pulse shadow-xl z-10" />
           <div className="flex-1 space-y-4 pb-4">
@@ -110,7 +110,7 @@ function PortfolioView({ portfolio }: { portfolio: CareerPortfolio }) {
         <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-background to-transparent" />
       </div>
 
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+      <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-16">
         {/* Profile Header Overlapping Banner */}
         <div className="relative -mt-24 sm:-mt-32 mb-12 flex flex-col md:flex-row gap-6 md:items-end z-10">
           <div className="flex h-32 w-32 sm:h-40 sm:w-40 shrink-0 items-center justify-center overflow-hidden rounded-3xl border-4 border-background bg-card shadow-2xl ring-1 ring-border/10">

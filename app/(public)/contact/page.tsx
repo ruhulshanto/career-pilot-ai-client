@@ -91,7 +91,7 @@ export default function ContactPage() {
       <div className="absolute left-[-10%] top-[10%] h-[500px] w-[500px] rounded-full bg-primary/5 blur-[120px] pointer-events-none" />
       <div className="absolute right-[-5%] bottom-[10%] h-[400px] w-[400px] rounded-full bg-primary/10 blur-[100px] pointer-events-none" />
 
-      <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="relative z-10 w-full px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-16">
         <div className="grid gap-16 lg:grid-cols-[1fr_1.2fr]">
           
           {/* Left Column: Info */}
