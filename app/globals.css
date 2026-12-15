@@ -66,13 +66,13 @@
     box-sizing: border-box;
   }
   body {
-    @apply bg-background text-foreground antialiased selection:bg-primary/30 selection:text-primary-foreground font-body text-lg leading-relaxed;
+    @apply bg-background text-foreground antialiased selection:bg-primary/30 selection:text-primary-foreground font-sans text-base leading-normal;
     font-feature-settings: "rlig" 1, "calt" 1;
   }
 
   h1, h2, h3, h4, h5, h6 {
-    @apply font-heading tracking-tight text-foreground font-normal;
-    line-height: 1.15;
+    @apply font-sans tracking-tight text-foreground font-semibold;
+    line-height: 1.2;
   }
   
   h1 { @apply text-4xl md:text-5xl lg:text-6xl mb-6; }

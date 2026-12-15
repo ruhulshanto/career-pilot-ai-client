@@ -17,7 +17,7 @@ import {
 import { adminApi } from "@/services/api/admin";
 import { useToast } from "@/shared/hooks/use-toast";
 import { cn } from "@/shared/lib/utils";
-import { getPublicImageUrl } from "@/shared/utils/image";
+import { UserAvatarImage } from "@/shared/components/ui/user-avatar-image";
 
 import { Input } from "@/shared/components/ui/input";
 import { Button } from "@/shared/components/ui/button";
@@ -249,17 +249,15 @@ export function AdminUsersManager() {
                       <div className="flex items-center gap-3">
                         <ProfileImagePreview avatarUrl={user.avatarUrl} name={user.firstName}>
                           <div className="h-10 w-10 shrink-0 overflow-hidden rounded-full border border-border/60 bg-muted">
-                            {user.avatarUrl ? (
-                              <img
-                                src={getPublicImageUrl(user.avatarUrl) ?? ""}
-                                alt={user.firstName}
-                                className="h-full w-full object-cover"
-                              />
-                            ) : (
-                              <div className="flex h-full w-full items-center justify-center bg-accent/10 font-bold text-accent">
-                                {(user.firstName?.[0] || user.email[0]).toUpperCase()}
-                              </div>
-                            )}
+                            <UserAvatarImage
+                              src={user.avatarUrl}
+                              alt={user.firstName}
+                              fallback={
+                                <div className="flex h-full w-full items-center justify-center bg-accent/10 font-bold text-accent">
+                                  {(user.firstName?.[0] || user.email[0]).toUpperCase()}
+                                </div>
+                              }
+                            />
                           </div>
                         </ProfileImagePreview>
                         <div className="min-w-0">

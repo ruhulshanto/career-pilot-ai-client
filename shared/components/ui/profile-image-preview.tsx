@@ -2,7 +2,8 @@
 
 import { Dialog, DialogContent, DialogTrigger, DialogTitle } from "@/shared/components/ui/dialog";
 import { getPublicImageUrl } from "@/shared/utils/image";
-import { X } from "lucide-react";
+import { UserAvatarImage } from "@/shared/components/ui/user-avatar-image";
+import { User } from "lucide-react";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 
 interface ProfileImagePreviewProps {
@@ -15,6 +16,7 @@ export function ProfileImagePreview({ children, avatarUrl, name }: ProfileImageP
   if (!avatarUrl) return <>{children}</>;
 
   const fullImageUrl = getPublicImageUrl(avatarUrl);
+  if (!fullImageUrl) return <>{children}</>;
 
   return (
     <Dialog>
@@ -28,11 +30,11 @@ export function ProfileImagePreview({ children, avatarUrl, name }: ProfileImageP
           <DialogTitle>Profile Image Preview of {name || 'User'}</DialogTitle>
         </VisuallyHidden>
         <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-2xl bg-black/40 backdrop-blur-md">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={fullImageUrl ?? ""}
+          <UserAvatarImage
+            src={avatarUrl}
             alt={name || "Profile Picture"}
             className="h-full w-full object-contain"
+            fallback={<User className="h-16 w-16 text-muted-foreground/60" />}
           />
         </div>
       </DialogContent>

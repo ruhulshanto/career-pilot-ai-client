@@ -19,6 +19,7 @@ import { useToast } from "@/shared/hooks/use-toast";
 import { formatRelativeTime } from "@/features/dashboard/utils/dashboard-format";
 import { mentorApi, type MentorReview } from "@/services/api/mentor";
 import { PageLoading } from "@/shared/components/loading/loading-system";
+import { UserAvatarImage } from "@/shared/components/ui/user-avatar-image";
 
 const queryKeys = {
   mentor: ["mentor", "me"] as const,
@@ -90,12 +91,11 @@ export function MentorUserCenter() {
               <div className="space-y-5">
                 <div className="flex items-start gap-4">
                   <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl border border-primary/20 bg-primary/10">
-                    {mentor.avatarUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={mentor.avatarUrl} alt="" className="h-full w-full object-cover" />
-                    ) : (
-                      <UserRound className="h-7 w-7 text-primary" />
-                    )}
+                    <UserAvatarImage
+                      src={mentor.avatarUrl}
+                      alt=""
+                      fallback={<UserRound className="h-7 w-7 text-primary" />}
+                    />
                   </div>
                   <div>
                     <h3 className="font-semibold text-foreground">

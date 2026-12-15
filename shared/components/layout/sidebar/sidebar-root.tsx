@@ -13,8 +13,8 @@ import { useAuthStore } from "@/shared/store/auth-store";
 import { authApi } from "@/services/auth/auth-api";
 import { getWorkspaceBaseFromPath } from "@/shared/lib/role-routing";
 import { getNavigationForRole } from "@/shared/lib/navigation-config";
-import { getPublicImageUrl } from "@/shared/utils/image";
 import { ProfileImagePreview } from "@/shared/components/ui/profile-image-preview";
+import { UserAvatarImage } from "@/shared/components/ui/user-avatar-image";
 
 import { SidebarGroup } from "./sidebar-group";
 import { BrandLogo } from "../brand-logo";
@@ -85,18 +85,16 @@ export function SidebarRoot() {
           >
             <ProfileImagePreview avatarUrl={user?.avatarUrl} name={user?.name}>
               <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full border border-border/60 bg-muted shadow-sm ring-2 ring-border/20 transition-all group-hover:ring-accent/30">
-                {user?.avatarUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={getPublicImageUrl(user.avatarUrl) ?? ""}
-                    alt={user.firstName || "User"}
-                    className="h-full w-full object-cover transition-transform group-hover:scale-110"
-                  />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center bg-accent/10 text-accent text-xs font-bold">
-                    {(user?.firstName?.[0] || user?.email?.[0] || "U").toUpperCase()}
-                  </div>
-                )}
+                <UserAvatarImage
+                  src={user?.avatarUrl}
+                  alt={user?.firstName || "User"}
+                  className="h-full w-full object-cover transition-transform group-hover:scale-110"
+                  fallback={
+                    <div className="flex h-full w-full items-center justify-center bg-accent/10 text-accent text-xs font-bold">
+                      {(user?.firstName?.[0] || user?.email?.[0] || "U").toUpperCase()}
+                    </div>
+                  }
+                />
               </div>
             </ProfileImagePreview>
             

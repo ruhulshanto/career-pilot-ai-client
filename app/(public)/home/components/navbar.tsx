@@ -44,8 +44,8 @@ import {
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
 import { BrandLogo } from "@/shared/components/layout/brand-logo";
-import { getPublicImageUrl } from "@/shared/utils/image";
 import { ProfileImagePreview } from "@/shared/components/ui/profile-image-preview";
+import { UserAvatarImage } from "@/shared/components/ui/user-avatar-image";
 
 const navItems = [
   { label: "Pricing", href: "/pricing" },
@@ -166,7 +166,7 @@ function NavDropdown({
         align="center"
         className="w-[22rem] rounded-xl border-border/60 bg-popover p-3 shadow-xl shadow-elevation/10 backdrop-blur-xl"
       >
-        <DropdownMenuLabel className="px-3 py-2 text-xs uppercase tracking-[0.15em] font-heading font-normal text-muted-foreground/70 mb-1">
+        <DropdownMenuLabel className="px-3 py-2 text-xs uppercase tracking-[0.15em] font-semibold text-muted-foreground/70 mb-1">
           {label}
         </DropdownMenuLabel>
         <div className="grid gap-1">
@@ -318,15 +318,11 @@ export function Navbar() {
                     aria-label="Open profile menu"
                   >
                     <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg border border-border/40 bg-primary text-xs font-bold text-primary-foreground shadow-lg shadow-primary/20">
-                      {user?.avatarUrl ? (
-                        <img
-                          src={getPublicImageUrl(user.avatarUrl) ?? ""}
-                          alt=""
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        initials || "U"
-                      )}
+                      <UserAvatarImage
+                        src={user?.avatarUrl}
+                        alt={displayName}
+                        fallback={initials || "U"}
+                      />
                     </div>
                     <ChevronDown className="h-4 w-4 text-muted-foreground/60 ml-1" />
                   </Button>
@@ -336,15 +332,11 @@ export function Navbar() {
                     <div className="flex min-w-0 items-center gap-3">
                       <ProfileImagePreview avatarUrl={user?.avatarUrl} name={displayName}>
                         <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border/40 bg-primary text-sm font-bold text-primary-foreground shadow-lg shadow-primary/20 cursor-pointer hover:opacity-90 transition-opacity">
-                          {user?.avatarUrl ? (
-                            <img
-                              src={getPublicImageUrl(user.avatarUrl) ?? ""}
-                              alt=""
-                              className="h-full w-full object-cover"
-                            />
-                          ) : (
-                            initials || "U"
-                          )}
+                          <UserAvatarImage
+                            src={user?.avatarUrl}
+                            alt={displayName}
+                            fallback={initials || "U"}
+                          />
                         </div>
                       </ProfileImagePreview>
                       <div className="min-w-0">
@@ -358,7 +350,7 @@ export function Navbar() {
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator className="bg-border/40" />
-                  <DropdownMenuLabel className="px-3 py-2 text-xs uppercase tracking-[0.15em] font-heading font-normal text-muted-foreground/70">
+                  <DropdownMenuLabel className="px-3 py-2 text-xs uppercase tracking-[0.15em] font-semibold text-muted-foreground/70">
                     Account
                   </DropdownMenuLabel>
                   <DropdownMenuItem asChild className="cursor-pointer rounded-lg p-3 transition-colors hover:bg-primary/10 hover:text-primary focus:bg-primary/10 focus:text-primary">
@@ -368,7 +360,7 @@ export function Navbar() {
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator className="bg-border/40 my-2" />
-                  <DropdownMenuLabel className="px-3 py-2 text-xs uppercase tracking-[0.15em] font-heading font-normal text-muted-foreground/70">
+                  <DropdownMenuLabel className="px-3 py-2 text-xs uppercase tracking-[0.15em] font-semibold text-muted-foreground/70">
                     Workspace
                   </DropdownMenuLabel>
                   <DropdownMenuItem asChild className="cursor-pointer rounded-lg p-3 transition-colors hover:bg-primary/10 hover:text-primary focus:bg-primary/10 focus:text-primary">
@@ -472,7 +464,7 @@ export function Navbar() {
                 );
               })}
               <div className="pt-2">
-                <p className="px-3 pb-2 text-xs font-heading font-normal uppercase tracking-[0.15em] text-muted-foreground/70">
+                <p className="px-3 pb-2 text-xs font-semibold uppercase tracking-[0.15em] text-muted-foreground/70">
                   Career Tools
                 </p>
                 {careerTools.map((item) => (
@@ -488,7 +480,7 @@ export function Navbar() {
                 ))}
               </div>
               <div className="pt-2">
-                <p className="px-3 pb-2 text-xs font-heading font-normal uppercase tracking-[0.15em] text-muted-foreground/70">
+                <p className="px-3 pb-2 text-xs font-semibold uppercase tracking-[0.15em] text-muted-foreground/70">
                   Resources
                 </p>
                 {resourceLinks.map((item) => (
@@ -518,15 +510,11 @@ export function Navbar() {
                     <div className="flex items-center gap-3">
                       <ProfileImagePreview avatarUrl={user?.avatarUrl} name={displayName}>
                         <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border/40 bg-primary text-sm font-bold text-primary-foreground shadow-lg shadow-primary/20">
-                          {user?.avatarUrl ? (
-                            <img
-                              src={getPublicImageUrl(user.avatarUrl) ?? ""}
-                              alt=""
-                              className="h-full w-full object-cover"
-                            />
-                          ) : (
-                            initials || "U"
-                          )}
+                          <UserAvatarImage
+                            src={user?.avatarUrl}
+                            alt={displayName}
+                            fallback={initials || "U"}
+                          />
                         </div>
                       </ProfileImagePreview>
                       <div className="min-w-0">

@@ -26,7 +26,7 @@ import {
 } from "@/shared/components/ui/card";
 import { profileApi, type CareerPortfolio } from "@/services/api/profile";
 import { formatPreferredWorkMode } from "@/features/settings/lib/profile-payload";
-import { getPublicImageUrl } from "@/shared/utils/image";
+import { UserAvatarImage } from "@/shared/components/ui/user-avatar-image";
 import { cn } from "@/shared/lib/utils";
 
 export default function PublicCareerProfilePage() {
@@ -114,16 +114,12 @@ function PortfolioView({ portfolio }: { portfolio: CareerPortfolio }) {
         {/* Profile Header Overlapping Banner */}
         <div className="relative -mt-24 sm:-mt-32 mb-12 flex flex-col md:flex-row gap-6 md:items-end z-10">
           <div className="flex h-32 w-32 sm:h-40 sm:w-40 shrink-0 items-center justify-center overflow-hidden rounded-3xl border-4 border-background bg-card shadow-2xl ring-1 ring-border/10">
-            {portfolio.user.avatarUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={getPublicImageUrl(portfolio.user.avatarUrl) ?? ""}
-                alt={name}
-                className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
-              />
-            ) : (
-              <User className="h-14 w-14 text-muted-foreground/50" />
-            )}
+            <UserAvatarImage
+              src={portfolio.user.avatarUrl}
+              alt={name}
+              className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
+              fallback={<User className="h-14 w-14 text-muted-foreground/50" />}
+            />
           </div>
           
           <div className="flex-1 pb-2">

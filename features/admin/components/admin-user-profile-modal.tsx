@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 
 import { adminApi } from "@/services/api/admin";
-import { getPublicImageUrl } from "@/shared/utils/image";
+import { UserAvatarImage } from "@/shared/components/ui/user-avatar-image";
 import { cn } from "@/shared/lib/utils";
 import { ProfileLoading } from "@/shared/components/loading/loading-system";
 
@@ -86,17 +86,15 @@ export function AdminUserProfileModal({ userId, onClose }: AdminUserProfileModal
               {/* Header Profile Section */}
               <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5 pb-6 border-b border-border/40">
                 <div className="h-20 w-20 shrink-0 overflow-hidden rounded-full border-2 border-border/80 bg-muted shadow-md">
-                  {user.avatarUrl ? (
-                    <img
-                      src={getPublicImageUrl(user.avatarUrl) ?? ""}
-                      alt={user.firstName}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center bg-primary/10 text-2xl font-bold text-primary">
-                      {(user.firstName?.[0] || user.email[0]).toUpperCase()}
-                    </div>
-                  )}
+                  <UserAvatarImage
+                    src={user.avatarUrl}
+                    alt={user.firstName}
+                    fallback={
+                      <div className="flex h-full w-full items-center justify-center bg-primary/10 text-2xl font-bold text-primary">
+                        {(user.firstName?.[0] || user.email[0]).toUpperCase()}
+                      </div>
+                    }
+                  />
                 </div>
 
                 <div className="space-y-1.5 flex-1 min-w-0">

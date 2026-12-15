@@ -15,7 +15,7 @@ import { useWorkspaceBase } from "@/shared/hooks/use-workspace-base";
 import { getWorkspaceHref } from "@/shared/lib/role-routing";
 import { profileApi } from "@/services/api/profile";
 import { ShareProfileModal } from "./share-profile-modal";
-import { getPublicImageUrl } from "@/shared/utils/image";
+import { UserAvatarImage } from "@/shared/components/ui/user-avatar-image";
 
 export function DashboardProfileCard() {
   const [shareOpen, setShareOpen] = useState(false);
@@ -40,16 +40,11 @@ export function DashboardProfileCard() {
         <CardHeader className="flex flex-col gap-4 border-b border-border/70 p-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-4">
             <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl border border-border bg-muted/40">
-              {portfolio.user.avatarUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={getPublicImageUrl(portfolio.user.avatarUrl) ?? ""}
-                  alt=""
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <User className="h-7 w-7 text-muted-foreground" />
-              )}
+              <UserAvatarImage
+                src={portfolio.user.avatarUrl}
+                alt=""
+                fallback={<User className="h-7 w-7 text-muted-foreground" />}
+              />
             </div>
             <div>
               <CardTitle className="text-base">Public career profile</CardTitle>

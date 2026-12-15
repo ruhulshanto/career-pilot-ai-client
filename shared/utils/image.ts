@@ -1,24 +1,28 @@
 /**
- * Formats a relative image path into a full public URL using the API base host.
- * 
- * @param path The relative image path (e.g., '/uploads/profile.jpg')
+ * Formats a relative image path or local upload URL into a full public URL
+ * using the configured API base host.
+ *
+ * @param path The image path or URL (e.g., '/uploads/profile-photos/avatar.jpg')
  * @returns The absolute URL to the image, or null if no path is provided.
  */
 export const getPublicImageUrl = (path: string | null | undefined): string | null => {
   if (!path || path.trim() === '') return null;
 
-  // If it's already an absolute URL (e.g., Google OAuth avatar), return it as is
-  if (path.startsWith('http')) return path;
+  const trimmed = path.trim();
+  const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001/api/v1';
+  const host = apiBaseUrl.split('/api/v1')[0].replace(/\/$/, '');
 
-  // Derive the API host from the environment variable
-  // Default to localhost:5000 if not set
-  const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
+  // Rewrite stale localhost upload URLs (e.g. saved under an older dev port) to the active API host
+  const localUploadMatch = trimmed.match(
+    /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(\/uploads\/.+)$/i
+  );
+  if (localUploadMatch) {
+    return `${host}${localUploadMatch[1]}`;
+  }
 
-  // Extract the host part (e.g., 'http://localhost:5000')
-  const host = apiBaseUrl.split('/api/v1')[0];
+  // Keep external absolute URLs (e.g. Google OAuth avatar, Dicebear, CDN) as-is
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
 
-  // Ensure the path starts with a slash
-  const cleanPath = path.startsWith('/') ? path : `/${path}`;
-
+  const cleanPath = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
   return `${host}${cleanPath}`;
 };

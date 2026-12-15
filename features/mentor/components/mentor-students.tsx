@@ -16,9 +16,9 @@ import {
 import { mentorApi, MentorAssignment } from "@/services/api/mentor";
 import { formatRelativeTime } from "@/features/dashboard/utils/dashboard-format";
 import { TableLoading } from "@/shared/components/loading/loading-system";
-import { getPublicImageUrl } from "@/shared/utils/image";
 import { MentorStudentProfileModal } from "./mentor-student-profile-modal";
 import { ProfileImagePreview } from "@/shared/components/ui/profile-image-preview";
+import { UserAvatarImage } from "@/shared/components/ui/user-avatar-image";
 
 export function MentorStudents() {
   const [selectedAssignment, setSelectedAssignment] = useState<MentorAssignment | null>(null);
@@ -51,7 +51,6 @@ export function MentorStudents() {
                 const user = assignment.user;
                 const displayName = [user?.firstName, user?.lastName].filter(Boolean).join(" ") || "Student";
                 const initials = displayName.substring(0, 2).toUpperCase();
-                const avatarUrl = user?.avatarUrl ? getPublicImageUrl(user.avatarUrl) : null;
 
                 return (
                   <div
@@ -63,12 +62,11 @@ export function MentorStudents() {
                         <ProfileImagePreview avatarUrl={user?.avatarUrl} name={displayName}>
                           <div className="group block overflow-hidden rounded-3xl border border-border/50 bg-muted/70 transition hover:border-primary/70 hover:ring-2 hover:ring-primary/10 cursor-pointer">
                             <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-3xl bg-secondary/10 text-xl font-semibold text-primary">
-                              {avatarUrl ? (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img src={avatarUrl} alt={`${displayName} profile`} className="h-full w-full object-cover" />
-                              ) : (
-                                initials
-                              )}
+                              <UserAvatarImage
+                                src={user?.avatarUrl}
+                                alt={`${displayName} profile`}
+                                fallback={initials}
+                              />
                             </div>
                           </div>
                         </ProfileImagePreview>
