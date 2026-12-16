@@ -119,8 +119,8 @@ export default function ContactPage() {
                     <MessageSquare className="h-5 w-5 text-primary" />
                   </div>
                   <div>
-                    <h3 className="text-base font-bold text-foreground">Chat with us</h3>
-                    <p className="text-sm text-muted-foreground mt-1">Our AI assistant is available 24/7 for immediate help.</p>
+                    <h3 className="text-base font-bold text-foreground">Direct Product Support</h3>
+                    <p className="text-sm text-muted-foreground mt-1">Reach our team for workspace feedback, account help, and technical inquiries.</p>
                   </div>
                 </div>
                 

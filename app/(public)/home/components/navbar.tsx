@@ -93,7 +93,7 @@ const resourceLinks = [
   },
   {
     label: "Career Guides",
-    href: "/blog",
+    href: "/blog?tab=guides",
     description: "Resume, roadmap, interview, and job search guides.",
     icon: Compass,
   },
@@ -125,7 +125,7 @@ const resourceLinks = [
 
 const isRouteActive = (pathname: string | null, href: string) => {
   if (!pathname || href.includes("#")) return false;
-  return pathname === href;
+  return pathname === href.split("?")[0];
 };
 
 function NavDropdown({
