@@ -18,6 +18,7 @@ import {
   MessageSquareText,
   Route,
   Settings,
+  Sparkles,
   Target,
   UserCircle,
   X,
@@ -200,10 +201,10 @@ function NavDropdown({
         type="button"
         onClick={() => setIsOpen((open) => !open)}
         className={cn(
-          "inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-sm font-medium outline-none transition-colors",
+          "inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium outline-none transition-all",
           active || isOpen
-            ? "bg-muted text-foreground"
-            : "text-foreground/75 hover:bg-muted/70 hover:text-foreground",
+            ? "bg-background text-primary shadow-sm"
+            : "text-foreground/75 hover:bg-background/70 hover:text-foreground",
         )}
         aria-label={`Open ${label} menu`}
         aria-expanded={isOpen}
@@ -213,18 +214,15 @@ function NavDropdown({
         <ChevronDown
           className={cn(
             "h-3.5 w-3.5 opacity-70 transition-transform duration-200",
-            isOpen && "rotate-180",
+            isOpen && "rotate-180 text-primary",
           )}
         />
       </button>
 
       {isOpen && (
-        <div
-          role="menu"
-          className="absolute left-0 top-full z-50 pt-2.5"
-        >
-          <div className="w-[34rem] rounded-xl border border-border/70 bg-popover/95 p-3 shadow-xl shadow-elevation/15 backdrop-blur-xl animate-in fade-in-0 zoom-in-95 duration-150">
-            <p className="mb-1 px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+        <div role="menu" className="absolute left-0 top-full z-50 pt-3">
+          <div className="w-[34rem] rounded-2xl border border-border/80 bg-popover/95 p-3 shadow-2xl shadow-elevation/15 backdrop-blur-xl animate-in fade-in-0 zoom-in-95 duration-150">
+            <p className="mb-1.5 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
               {label}
             </p>
             <div className="grid grid-cols-2 gap-1">
@@ -234,13 +232,13 @@ function NavDropdown({
                   href={item.href}
                   role="menuitem"
                   onClick={() => setIsOpen(false)}
-                  className="flex items-start gap-3 rounded-lg p-2.5 transition-colors hover:bg-muted/60 focus:bg-muted/60 focus:outline-none"
+                  className="group/item flex items-start gap-3 rounded-xl p-2.5 transition-colors hover:bg-primary/[0.06] focus:bg-primary/[0.06] focus:outline-none"
                 >
-                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-muted/60 text-foreground">
+                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary transition-colors group-hover/item:bg-primary group-hover/item:text-primary-foreground">
                     <item.icon className="h-4 w-4" />
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-sm font-medium text-foreground">
+                    <span className="block text-sm font-medium text-foreground transition-colors group-hover/item:text-primary">
                       {item.label}
                     </span>
                     <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">
@@ -265,10 +263,12 @@ export function Navbar() {
   const { accessToken, logout, role, user, hasHydrated } = useAuthStore();
   const isAuthenticated = hasHydrated && Boolean(accessToken);
   const dashboardHref = getRoleDashboardHref(role);
+  const resumeHref = getWorkspaceHref(dashboardHref, "resume");
 
   const displayName = user
     ? user.name || `${user.firstName} ${user.lastName}`
     : "Career Pilot User";
+  const firstName = displayName.trim().split(/\s+/)[0] || "Account";
   const initials = displayName
     .split(" ")
     .map((part) => part[0])
@@ -277,7 +277,7 @@ export function Navbar() {
     .toUpperCase();
 
   useEffect(() => {
-    const handleScroll = () => setIsScrolled(window.scrollY > 24);
+    const handleScroll = () => setIsScrolled(window.scrollY > 20);
     handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
@@ -301,26 +301,26 @@ export function Navbar() {
         "fixed inset-x-0 top-0 z-50 border-b transition-all duration-300",
         isScrolled || isMobileMenuOpen
           ? "dark-surface-topbar border-border/80 bg-background/95 shadow-sm shadow-elevation/5 backdrop-blur-xl"
-          : "border-border/60 bg-background/90 backdrop-blur-md",
+          : "border-border/50 bg-background/80 backdrop-blur-md",
       )}
     >
-      <nav className="flex h-[72px] w-full items-center justify-between px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-16">
-        {/* Left: Brand + Primary Navigation */}
-        <div className="flex items-center gap-8">
+      <nav className="flex h-[72px] w-full items-center justify-between gap-4 px-4 sm:px-6 lg:px-10 xl:px-14 2xl:px-16">
+        {/* Left: Brand Logo + Segmented Pill Navigation */}
+        <div className="flex items-center gap-6 xl:gap-8">
           <BrandLogo variant="navbar" />
 
-          <div className="hidden items-center gap-1 lg:flex">
+          <div className="hidden items-center gap-0.5 rounded-full border border-border/75 bg-muted/40 p-1 lg:flex">
             <Link
               href={
                 isAuthenticated
-                  ? getWorkspaceHref(dashboardHref, "resume")
+                  ? resumeHref
                   : "/login?next=/dashboard/user/resume"
               }
               className={cn(
-                "inline-flex h-9 items-center rounded-lg px-3.5 text-sm font-medium transition-colors",
+                "inline-flex h-8 items-center rounded-full px-3.5 text-sm font-medium transition-all",
                 isRouteActive(pathname, "/resume")
-                  ? "bg-muted text-foreground"
-                  : "text-foreground/75 hover:bg-muted/70 hover:text-foreground",
+                  ? "bg-background text-primary shadow-sm"
+                  : "text-foreground/75 hover:bg-background/70 hover:text-foreground",
               )}
             >
               CV Analysis
@@ -340,10 +340,10 @@ export function Navbar() {
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "inline-flex h-9 items-center rounded-lg px-3.5 text-sm font-medium transition-colors",
+                    "inline-flex h-8 items-center rounded-full px-3.5 text-sm font-medium transition-all",
                     active
-                      ? "bg-muted text-foreground"
-                      : "text-foreground/75 hover:bg-muted/70 hover:text-foreground",
+                      ? "bg-background text-primary shadow-sm"
+                      : "text-foreground/75 hover:bg-background/70 hover:text-foreground",
                   )}
                 >
                   {item.label}
@@ -353,61 +353,70 @@ export function Navbar() {
           </div>
         </div>
 
-        {/* Right: Utilities & Session Controls */}
-        <div className="hidden items-center gap-2.5 lg:flex">
+        {/* Right: Unified Utility Controls & Session CTAs */}
+        <div className="hidden items-center gap-2 lg:flex">
           <div className="flex items-center gap-1.5">
-            <ThemeModeDropdown />
+            <ThemeModeDropdown className="h-9 w-9 rounded-full border-border/80 bg-background/80 text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary/10 hover:text-primary" />
             {isAuthenticated && (
-              <div className="relative">
-                <NotificationBell />
-              </div>
+              <NotificationBell className="h-9 w-9 rounded-full border-border/80 bg-background/80 hover:border-primary/40 hover:bg-primary/10 sm:h-9 sm:w-9" />
             )}
           </div>
 
-          <div className="mx-1 h-5 w-px bg-border/70" />
+          <div className="mx-1.5 h-5 w-px bg-border/80" />
 
           {!hasHydrated ? (
-            <div className="flex items-center gap-2.5" aria-label="Checking session">
-              <div className="h-9 w-28 animate-pulse rounded-lg bg-muted/70" />
-              <div className="h-9 w-9 animate-pulse rounded-full bg-muted/70" />
+            <div className="flex items-center gap-2" aria-label="Checking session">
+              <div className="h-9 w-24 animate-pulse rounded-full bg-muted/70" />
+              <div className="h-9 w-28 animate-pulse rounded-full bg-primary/20" />
             </div>
           ) : isAuthenticated ? (
-            <>
-              <Button
-                asChild
-                size="sm"
-                className="h-9 rounded-lg bg-foreground px-4 font-medium text-background hover:bg-foreground/90"
+            <div className="flex items-center gap-2">
+              <Link
+                href={resumeHref}
+                className="hidden h-9 items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-3.5 text-xs font-semibold text-primary transition-all hover:border-primary/40 hover:bg-primary/15 xl:inline-flex"
               >
-                <Link href={dashboardHref}>
-                  <LayoutDashboard className="h-4 w-4" />
+                <Sparkles className="h-3.5 w-3.5" />
+                Analyze CV
+              </Link>
+
+              <Link
+                href={dashboardHref}
+                className="group/ws relative inline-flex h-9 items-center gap-2 overflow-hidden rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-md shadow-primary/25 transition-all hover:-translate-y-0.5 hover:bg-primary/90 hover:shadow-lg hover:shadow-primary/30"
+              >
+                <span className="relative z-10 inline-flex items-center gap-1.5">
+                  <LayoutDashboard className="h-3.5 w-3.5" />
                   Workspace
-                </Link>
-              </Button>
+                </span>
+                <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover/ws:translate-x-full" />
+              </Link>
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button
                     type="button"
                     aria-label="Open profile menu"
-                    className="inline-flex h-9 items-center gap-2 rounded-full border border-border/70 bg-card/90 py-1 pl-1 pr-2.5 text-foreground outline-none transition-colors hover:bg-muted/70"
+                    className="inline-flex h-9 items-center gap-2 rounded-full border border-border/80 bg-card/90 py-1 pl-1 pr-3 text-foreground shadow-xs outline-none transition-all hover:border-primary/40 hover:bg-primary/[0.06]"
                   >
-                    <div className="flex h-7 w-7 items-center justify-center overflow-hidden rounded-full bg-primary text-[11px] font-semibold text-primary-foreground">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary text-[11px] font-semibold text-primary-foreground">
                       <UserAvatarImage
                         src={user?.avatarUrl}
                         alt={displayName}
                         fallback={initials || "U"}
                       />
-                    </div>
-                    <ChevronDown className="h-3.5 w-3.5 opacity-70" />
+                    </span>
+                    <span className="hidden max-w-[96px] truncate text-xs font-semibold text-foreground xl:inline">
+                      {firstName}
+                    </span>
+                    <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
                   </button>
                 </DropdownMenuTrigger>
 
                 <DropdownMenuContent
                   align="end"
                   sideOffset={10}
-                  className="w-72 rounded-xl border-border/70 bg-popover/95 p-2.5 shadow-xl shadow-elevation/15 backdrop-blur-xl"
+                  className="w-72 rounded-2xl border-border/80 bg-popover/95 p-2.5 shadow-2xl shadow-elevation/15 backdrop-blur-xl"
                 >
-                  <DropdownMenuLabel className="mb-1.5 rounded-lg bg-muted/40 p-2.5">
+                  <DropdownMenuLabel className="mb-1.5 rounded-xl bg-muted/40 p-2.5">
                     <div className="flex min-w-0 items-center gap-3">
                       <ProfileImagePreview avatarUrl={user?.avatarUrl} name={displayName}>
                         <div className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-primary text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90">
@@ -418,10 +427,17 @@ export function Navbar() {
                           />
                         </div>
                       </ProfileImagePreview>
-                      <div className="min-w-0">
-                        <p className="mb-0 truncate text-sm font-semibold text-foreground">
-                          {displayName}
-                        </p>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="mb-0 truncate text-sm font-semibold text-foreground">
+                            {displayName}
+                          </p>
+                          {role && (
+                            <span className="shrink-0 rounded-full border border-primary/25 bg-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-primary">
+                              {role}
+                            </span>
+                          )}
+                        </div>
                         <p className="mb-0 truncate text-xs font-normal text-muted-foreground">
                           {user?.email || "Signed in"}
                         </p>
@@ -480,35 +496,33 @@ export function Navbar() {
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-            </>
+            </div>
           ) : (
-            <>
-              <Button
-                asChild
-                variant="ghost"
-                size="sm"
-                className="h-9 rounded-lg px-3.5 font-medium text-muted-foreground hover:text-foreground"
+            <div className="flex items-center gap-2">
+              <Link
+                href="/login"
+                className="inline-flex h-9 items-center justify-center rounded-full border border-border/80 bg-background/80 px-4 text-sm font-medium text-foreground shadow-xs transition-all hover:border-primary/40 hover:bg-primary/10 hover:text-primary"
               >
-                <Link href="/login">Sign In</Link>
-              </Button>
-              <Button
-                asChild
-                size="sm"
-                className="h-9 rounded-lg bg-foreground px-4 font-semibold text-background hover:bg-foreground/90"
+                Sign In
+              </Link>
+              <Link
+                href="/register"
+                className="group/cta relative inline-flex h-9 items-center justify-center gap-1.5 overflow-hidden rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-md shadow-primary/25 transition-all hover:-translate-y-0.5 hover:bg-primary/90 hover:shadow-lg hover:shadow-primary/30"
               >
-                <Link href="/register">
+                <span className="relative z-10 inline-flex items-center gap-1.5">
                   Get Started
-                  <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
-                </Link>
-              </Button>
-            </>
+                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover/cta:translate-x-0.5" />
+                </span>
+                <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-700 group-hover/cta:translate-x-full" />
+              </Link>
+            </div>
           )}
         </div>
 
         {/* Mobile Menu Trigger */}
         <button
           type="button"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border/60 bg-background/80 text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground lg:hidden"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border/75 bg-background/80 text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary/10 hover:text-primary lg:hidden"
           onClick={() => setIsMobileMenuOpen((open) => !open)}
           aria-label={isMobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
           aria-expanded={isMobileMenuOpen ? "true" : "false"}
@@ -529,14 +543,14 @@ export function Navbar() {
               <Link
                 href={
                   isAuthenticated
-                    ? getWorkspaceHref(dashboardHref, "resume")
+                    ? resumeHref
                     : "/login?next=/dashboard/user/resume"
                 }
                 onClick={closeMobileMenu}
                 className={cn(
-                  "rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+                  "rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
                   isRouteActive(pathname, "/resume")
-                    ? "bg-muted text-foreground"
+                    ? "bg-primary/10 text-primary"
                     : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
                 )}
               >
@@ -550,9 +564,9 @@ export function Navbar() {
                     href={item.href}
                     onClick={closeMobileMenu}
                     className={cn(
-                      "rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+                      "rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
                       isActive
-                        ? "bg-muted text-foreground"
+                        ? "bg-primary/10 text-primary"
                         : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
                     )}
                   >
@@ -570,9 +584,9 @@ export function Navbar() {
                     key={`mobile-${item.label}`}
                     href={item.href}
                     onClick={closeMobileMenu}
-                    className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
+                    className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-primary/[0.06] hover:text-foreground"
                   >
-                    <item.icon className="h-4 w-4 text-foreground/75" />
+                    <item.icon className="h-4 w-4 text-primary" />
                     {item.label}
                   </Link>
                 ))}
@@ -587,9 +601,9 @@ export function Navbar() {
                     key={`mobile-${item.label}`}
                     href={item.href}
                     onClick={closeMobileMenu}
-                    className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
+                    className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-primary/[0.06] hover:text-foreground"
                   >
-                    <item.icon className="h-4 w-4 text-foreground/75" />
+                    <item.icon className="h-4 w-4 text-primary" />
                     {item.label}
                   </Link>
                 ))}
@@ -600,8 +614,8 @@ export function Navbar() {
               <ThemeModeToggle />
               {!hasHydrated ? (
                 <div className="grid gap-2" aria-label="Checking session">
-                  <div className="h-10 animate-pulse rounded-lg bg-muted/60" />
-                  <div className="h-10 animate-pulse rounded-lg bg-muted/60" />
+                  <div className="h-10 animate-pulse rounded-full bg-muted/60" />
+                  <div className="h-10 animate-pulse rounded-full bg-muted/60" />
                 </div>
               ) : isAuthenticated ? (
                 <>
@@ -626,14 +640,14 @@ export function Navbar() {
                       </div>
                     </div>
                   </div>
-                  <Button asChild className="w-full">
+                  <Button asChild className="w-full rounded-full">
                     <Link href={dashboardHref} onClick={closeMobileMenu}>
                       <LayoutDashboard className="h-4 w-4" />
                       Open Workspace
                     </Link>
                   </Button>
                   <div className="grid grid-cols-2 gap-2">
-                    <Button asChild variant="outline" className="w-full">
+                    <Button asChild variant="outline" className="w-full rounded-full">
                       <Link
                         href={getWorkspaceHref(dashboardHref, "settings/profile")}
                         onClick={closeMobileMenu}
@@ -642,7 +656,7 @@ export function Navbar() {
                         Profile
                       </Link>
                     </Button>
-                    <Button asChild variant="outline" className="w-full">
+                    <Button asChild variant="outline" className="w-full rounded-full">
                       <Link
                         href={getWorkspaceHref(dashboardHref, "settings")}
                         onClick={closeMobileMenu}
@@ -654,7 +668,7 @@ export function Navbar() {
                   </div>
                   <Button
                     variant="outline"
-                    className="w-full text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    className="w-full rounded-full text-destructive hover:bg-destructive/10 hover:text-destructive"
                     onClick={() => void handleLogout()}
                   >
                     <LogOut className="h-4 w-4" />
@@ -663,13 +677,13 @@ export function Navbar() {
                 </>
               ) : (
                 <div className="grid gap-2">
-                  <Button asChild className="w-full">
+                  <Button asChild className="w-full rounded-full">
                     <Link href="/register" onClick={closeMobileMenu}>
                       Get Started
                       <ArrowRight className="ml-1.5 h-4 w-4" />
                     </Link>
                   </Button>
-                  <Button asChild variant="outline" className="w-full">
+                  <Button asChild variant="outline" className="w-full rounded-full">
                     <Link href="/login" onClick={closeMobileMenu}>
                       Sign In
                     </Link>

@@ -109,7 +109,7 @@ export function Hero() {
             <Button
               asChild
               size="xl"
-              className="group rounded-xl bg-foreground px-7 font-semibold text-background shadow-lg transition-all hover:bg-foreground/90"
+              className="group rounded-xl bg-primary px-7 font-semibold text-primary-foreground shadow-lg shadow-primary/25 transition-all hover:bg-primary/90"
             >
               <Link href={isAuthenticated ? dashboardHref : "/register"}>
                 {isAuthenticated ? "Open Workspace" : "Get Started Free"}
@@ -121,7 +121,7 @@ export function Hero() {
               asChild
               size="xl"
               variant="outline"
-              className="rounded-xl border-foreground/20 bg-background/65 px-6 font-medium text-foreground shadow-sm backdrop-blur-md transition-all hover:bg-background/85"
+              className="rounded-xl border-primary/30 bg-background/75 px-6 font-medium text-foreground shadow-sm backdrop-blur-md transition-all hover:border-primary/50 hover:bg-primary/10 hover:text-primary"
             >
               <Link href={isAuthenticated ? resumeHref : "#workflow"}>
                 {isAuthenticated ? "Analyze Your CV" : "See How It Works"}
@@ -135,7 +135,7 @@ export function Hero() {
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.32 }}
-          className="mt-12 grid w-full grid-cols-1 gap-6 border-t border-foreground/15 pt-7 sm:grid-cols-3 lg:gap-10"
+          className="mt-12 grid w-full grid-cols-1 gap-6 pt-7 sm:grid-cols-3 lg:gap-10"
         >
           {coreWorkflow.map((item) => (
             <div key={item.step} className="space-y-1.5">

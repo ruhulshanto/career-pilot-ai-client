@@ -5,7 +5,7 @@ import { Features } from "./home/sections/features";
 
 export default function HomePage() {
   return (
-    <div className="relative w-full overflow-hidden bg-background">
+    <div className="relative w-full overflow-x-clip bg-background">
       <Hero />
       <Features />
     </div>

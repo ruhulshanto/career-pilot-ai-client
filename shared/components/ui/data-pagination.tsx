@@ -173,7 +173,7 @@ export function DataPagination({
                   className={cn(
                     "inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-xs font-medium tabular-nums transition-colors disabled:opacity-50",
                     entry === safePage
-                      ? "bg-foreground font-semibold text-background shadow-sm"
+                      ? "bg-primary font-semibold text-primary-foreground shadow-sm shadow-primary/20"
                       : "border border-transparent text-muted-foreground hover:border-border/70 hover:bg-background hover:text-foreground",
                   )}
                 >

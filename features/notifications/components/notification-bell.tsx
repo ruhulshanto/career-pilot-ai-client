@@ -27,7 +27,7 @@ import {
 } from "../api/notifications-api";
 import { TableLoading } from "@/shared/components/loading/loading-system";
 
-export function NotificationBell() {
+export function NotificationBell({ className }: { className?: string }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const workspaceBase = useWorkspaceBase();
@@ -84,12 +84,15 @@ export function NotificationBell() {
         <Button
           variant="ghost"
           size="icon"
-          className="relative h-10 w-10 rounded-2xl border border-border/60 bg-muted/40 text-foreground hover:border-primary/30 hover:bg-muted/60 sm:h-11 sm:w-11"
+          className={cn(
+            "relative h-10 w-10 rounded-2xl border border-border/60 bg-muted/40 text-foreground hover:border-primary/30 hover:bg-muted/60 sm:h-11 sm:w-11",
+            className,
+          )}
           aria-label="View notifications"
         >
           <Bell className="h-4 w-4 text-primary" />
           {unreadCount > 0 ? (
-            <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground ring-2 ring-[#08111F]">
+            <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground ring-2 ring-background">
               {unreadCount > 9 ? "9+" : unreadCount}
             </span>
           ) : null}
