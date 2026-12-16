@@ -275,10 +275,53 @@ export type SystemHealthData = {
   };
 };
 
+export type AdminActivityStreamType = "users" | "ai" | "failures" | "notifications";
+
+export type AdminActivityStreamResponse =
+  | {
+      stream: "users";
+      total: number;
+      page: number;
+      limit: number;
+      items: AdminDashboard["tables"]["newestUsers"];
+    }
+  | {
+      stream: "ai";
+      total: number;
+      page: number;
+      limit: number;
+      items: AdminDashboard["tables"]["recentAiJobs"];
+    }
+  | {
+      stream: "failures";
+      total: number;
+      page: number;
+      limit: number;
+      items: AdminDashboard["tables"]["recentFailures"];
+    }
+  | {
+      stream: "notifications";
+      total: number;
+      page: number;
+      limit: number;
+      items: AdminDashboard["tables"]["recentNotifications"];
+    };
+
 export const adminApi = {
   async dashboard() {
     const response = await apiClient.get<{ data: AdminDashboard }>(
       "/admin/dashboard"
+    );
+    return response.data.data;
+  },
+  async getActivityStreams(params: {
+    stream: AdminActivityStreamType;
+    page: number;
+    limit: number;
+  }) {
+    const response = await apiClient.get<{ data: AdminActivityStreamResponse }>(
+      "/admin/activity-streams",
+      { params }
     );
     return response.data.data;
   },

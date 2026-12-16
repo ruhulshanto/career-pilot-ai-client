@@ -3,10 +3,7 @@ import { AdminUsersManager } from "@/features/admin/components/admin-users-manag
 
 export default function AdminUsersPage() {
   return (
-    <DashboardShell
-      title="User Management"
-      description="View, filter, and audit all users across the platform."
-    >
+    <DashboardShell title="User Management">
       <AdminUsersManager />
     </DashboardShell>
   );

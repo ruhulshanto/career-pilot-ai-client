@@ -2,15 +2,12 @@
 
 import { useEffect, type PropsWithChildren, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
 import { Menu } from "lucide-react";
 import { motion } from "framer-motion";
 
 import { Sidebar } from "./sidebar";
 import { Button } from "@/shared/components/ui/button";
 
-import { careerApi } from "@/services/api/career";
-import { CareerJourneyHeader } from "@/features/career/components/career-journey-header";
 import { useUiStore } from "@/shared/store/ui-store";
 import { useAiContextStore } from "@/shared/store/ai-context-store";
 import { useKeyboardShortcuts } from "@/shared/hooks/use-keyboard-shortcuts";
@@ -44,13 +41,6 @@ export function DashboardShell({
     });
   }, [pathname, title, description, closeAllDrawers, updateAiContext]);
 
-  const careerContextQuery = useQuery({
-    queryKey: ["career-context"],
-    queryFn: careerApi.getContext,
-    staleTime: 30_000,
-    retry: 1,
-  });
-
   return (
     <div className="dark-workspace-bg fixed inset-0 flex overflow-hidden bg-background selection:bg-primary/30">
       <Sidebar />
@@ -79,14 +69,14 @@ export function DashboardShell({
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3, ease: "easeOut" }}
             >
-              <div className="mb-8">
+              <div className="mb-6">
                 <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
                   <div className="space-y-1.5">
-                    <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+                    <h1 className="mb-0 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
                       {title}
                     </h1>
                     {description && (
-                      <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
+                      <p className="mb-0 max-w-3xl text-sm leading-relaxed text-muted-foreground">
                         {description}
                       </p>
                     )}
@@ -98,8 +88,6 @@ export function DashboardShell({
                   )}
                 </div>
               </div>
-
-              <CareerJourneyHeader context={careerContextQuery.data} />
 
               <div className="relative z-10">{children}</div>
             </motion.div>

@@ -3,10 +3,7 @@ import { SystemHealthDashboard } from "@/features/admin/components/system-health
 
 export default function AdminSystemHealthPage() {
   return (
-    <DashboardShell
-      title="System Health & Infrastructure"
-      description="Real-time monitoring of server health, database diagnostics, distributed Redis caching, BullMQ job queues, and AI/Email provider configurations."
-    >
+    <DashboardShell title="System Health & Infrastructure">
       <SystemHealthDashboard />
     </DashboardShell>
   );

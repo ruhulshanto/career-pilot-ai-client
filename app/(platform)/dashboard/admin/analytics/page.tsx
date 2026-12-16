@@ -3,10 +3,7 @@ import { PlatformAnalyticsDashboard } from "@/features/admin/components/platform
 
 export default function AdminAnalyticsPage() {
   return (
-    <DashboardShell
-      title="Platform Analytics"
-      description="Deep dive into platform telemetry, LLM token consumption, and distributed queue health."
-    >
+    <DashboardShell title="Platform Analytics">
       <PlatformAnalyticsDashboard />
     </DashboardShell>
   );
