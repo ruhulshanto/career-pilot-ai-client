@@ -1,28 +1,25 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import type { ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "@/shared/store/auth-store";
 import {
+  BriefcaseBusiness,
   Camera,
-  Eye,
-  EyeOff,
+  CheckCircle2,
+  ExternalLink,
+  Globe,
+  GraduationCap,
+  Layers,
   Loader2,
-  Plus,
   Save,
-  Trash2,
+  Sparkles,
   User,
 } from "lucide-react";
 import { ProfileImagePreview } from "@/shared/components/ui/profile-image-preview";
 import { Button } from "@/shared/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/shared/components/ui/card";
-import { Input } from "@/shared/components/ui/input";
+import { Card, CardContent, CardHeader } from "@/shared/components/ui/card";
 import { useToast } from "@/shared/hooks/use-toast";
 import { profileApi, type UserProfile } from "@/services/api/profile";
 import {
@@ -33,20 +30,139 @@ import {
   preferredWorkModeOptions,
   profileSocialLinkKeys,
   validateProfileUpdatePayload,
-  type PreferredWorkModeSelectValue,
   type ProfileDraft,
 } from "../lib/profile-payload";
 import { getPublicImageUrl } from "@/shared/utils/image";
 import { ProfileImageEditor } from "./profile-image-editor";
 import { ProfileLoading } from "@/shared/components/loading/loading-system";
+import { cn } from "@/shared/lib/utils";
+import {
+  ProfileField,
+  ProfileTagEditor,
+  ProfileTextArea,
+  SettingsSubGroup,
+  StructuredRecordEditor,
+  SwitchControl,
+  type RecordFieldSpec,
+} from "./profile-section-editors";
+
+type ProfileSectionTab =
+  | "identity"
+  | "career"
+  | "skills"
+  | "credentials"
+  | "links";
+
+const profileTabs: Array<{
+  id: ProfileSectionTab;
+  label: string;
+  icon: typeof User;
+}> = [
+  { id: "identity", label: "Identity & Bio", icon: User },
+  { id: "career", label: "Career & Preferences", icon: BriefcaseBusiness },
+  { id: "skills", label: "Skills & Languages", icon: Layers },
+  { id: "credentials", label: "Education & Projects", icon: GraduationCap },
+  { id: "links", label: "Links & Privacy", icon: Globe },
+];
+
+const jobTypePresets = [
+  "Full-time",
+  "Part-time",
+  "Contract",
+  "Freelance",
+  "Internship",
+];
+
+const skillSuggestions = [
+  "TypeScript",
+  "React",
+  "Next.js",
+  "Node.js",
+  "PostgreSQL",
+  "System Design",
+  "Python",
+  "Docker",
+  "AWS",
+];
+
+const languageSuggestions = ["English", "Bangla", "Hindi", "Arabic", "Spanish"];
+
+const educationFields: RecordFieldSpec[] = [
+  { key: "school", label: "School / University", placeholder: "e.g. Dhaka University" },
+  { key: "degree", label: "Degree / Program", placeholder: "e.g. B.Sc. in Computer Science" },
+  { key: "fieldOfStudy", label: "Field of Study", placeholder: "e.g. Software Engineering" },
+  { key: "startYear", label: "Start Year", placeholder: "e.g. 2020" },
+  { key: "year", label: "Graduation / End Year", placeholder: "e.g. 2024" },
+  { key: "grade", label: "Grade / CGPA", placeholder: "e.g. 3.85 / 4.00" },
+  {
+    key: "highlights",
+    label: "Key Coursework or Honors",
+    placeholder: "Dean's list, thesis topic, or relevant activities",
+    multiline: true,
+    fullWidth: true,
+  },
+];
+
+const certificationFields: RecordFieldSpec[] = [
+  { key: "title", label: "Certification Name", placeholder: "e.g. AWS Solutions Architect" },
+  { key: "issuer", label: "Issuing Organization", placeholder: "e.g. Amazon Web Services" },
+  { key: "issueDate", label: "Issue Date", placeholder: "e.g. Jan 2026" },
+  { key: "expiryDate", label: "Expiry Date", placeholder: "e.g. No expiry or Jan 2029" },
+  { key: "credentialId", label: "Credential ID", placeholder: "e.g. AWS-ASA-98231" },
+  { key: "url", label: "Credential Verification URL", placeholder: "https://..." },
+];
+
+const projectFields: RecordFieldSpec[] = [
+  { key: "title", label: "Project Title", placeholder: "e.g. Career Pilot Analytics" },
+  { key: "role", label: "Your Role", placeholder: "e.g. Lead Full-Stack Engineer" },
+  { key: "duration", label: "Timeline / Year", placeholder: "e.g. 3 months · 2026" },
+  { key: "technologies", label: "Technologies (comma-separated)", placeholder: "Next.js, TypeScript, Prisma" },
+  {
+    key: "url",
+    label: "Repository or Live Demo URL",
+    placeholder: "https://github.com/...",
+    fullWidth: true,
+  },
+  {
+    key: "description",
+    label: "Outcome & Measurable Impact",
+    placeholder: "Describe what you built, architecture decisions, and measurable results...",
+    multiline: true,
+    fullWidth: true,
+  },
+];
+
+const socialLinkMetadata: Record<
+  (typeof profileSocialLinkKeys)[number],
+  { label: string; placeholder: string; hint: string }
+> = {
+  linkedin: {
+    label: "LinkedIn Profile",
+    placeholder: "https://linkedin.com/in/your-handle",
+    hint: "Used by recruiters and public portfolio visitors.",
+  },
+  github: {
+    label: "GitHub Profile",
+    placeholder: "https://github.com/your-handle",
+    hint: "Showcases engineering activity and repositories.",
+  },
+  portfolio: {
+    label: "Case Studies / Portfolio",
+    placeholder: "https://yourportfolio.dev",
+    hint: "Primary design, research, or engineering showcase URL.",
+  },
+  website: {
+    label: "Personal Website / Blog",
+    placeholder: "https://yourdomain.com",
+    hint: "Optional personal homepage, Substack, or technical blog.",
+  },
+};
 
 const getErrorMessage = (error: unknown) => {
   if (error && typeof error === "object") {
     const maybeError = error as {
       message?: unknown;
       details?: unknown;
-      code?: unknown;
-      status?: unknown;
     };
 
     if (typeof maybeError.details === "string") return maybeError.details;
@@ -79,8 +195,8 @@ const getErrorMessage = (error: unknown) => {
       }).fieldErrors;
 
       if (fieldErrors) {
-        const messages = Object.entries(fieldErrors).flatMap(
-          ([field, errors]) => errors.map((message) => `${field}: ${message}`),
+        const messages = Object.entries(fieldErrors).flatMap(([field, errors]) =>
+          errors.map((message) => `${field}: ${message}`),
         );
         if (messages.length > 0) return messages.join(" ");
       }
@@ -113,19 +229,13 @@ const getSaveToastFeedback = (
   }
 
   const changedSections = [
-    hasProfileFieldChanged(previous.profileSkills, next.profileSkills)
-      ? "skills"
-      : null,
+    hasProfileFieldChanged(previous.profileSkills, next.profileSkills) ? "skills" : null,
     hasProfileFieldChanged(previous.education, next.education) ? "education" : null,
     hasProfileFieldChanged(previous.profileCertifications, next.profileCertifications)
       ? "certifications"
       : null,
-    hasProfileFieldChanged(previous.profileProjects, next.profileProjects)
-      ? "projects"
-      : null,
-    hasProfileFieldChanged(previous.socialLinks, next.socialLinks)
-      ? "social links"
-      : null,
+    hasProfileFieldChanged(previous.profileProjects, next.profileProjects) ? "projects" : null,
+    hasProfileFieldChanged(previous.socialLinks, next.socialLinks) ? "social links" : null,
   ].filter((item): item is string => item !== null);
 
   if (changedSections.length === 1) {
@@ -159,13 +269,22 @@ const getSaveToastFeedback = (
 
 export function ProfileForm() {
   const queryClient = useQueryClient();
-  const { setUser } = useAuthStore();
+  const { setUser, role } = useAuthStore();
   const { dismiss, toast } = useToast();
+  const [activeTab, setActiveTab] = useState<ProfileSectionTab>("identity");
   const [draft, setDraft] = useState<ProfileDraft>(emptyProfileDraft);
   const [imageError, setImageError] = useState(false);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [skillInput, setSkillInput] = useState("");
   const [languageInput, setLanguageInput] = useState("");
+  const [specialtyInput, setSpecialtyInput] = useState("");
+  const [expertiseInput, setExpertiseInput] = useState("");
+
+  // Optional child helper states for salary composer
+  const [salaryCurrency, setSalaryCurrency] = useState("USD");
+  const [salaryMin, setSalaryMin] = useState("");
+  const [salaryMax, setSalaryMax] = useState("");
+  const [salaryCycle, setSalaryCycle] = useState("yr");
 
   const profileQuery = useQuery({
     queryKey: ["profile", "me"],
@@ -175,12 +294,10 @@ export function ProfileForm() {
 
   useEffect(() => {
     if (!profileQuery.data) return;
-    setImageError(false); // Reset error when new data loads
+    setImageError(false);
     setDraft({
       ...profileQuery.data,
-      preferredWorkMode: normalizePreferredWorkMode(
-        profileQuery.data.preferredWorkMode,
-      ),
+      preferredWorkMode: normalizePreferredWorkMode(profileQuery.data.preferredWorkMode),
       socialLinks: profileQuery.data.socialLinks ?? {},
       education: (profileQuery.data.education as Array<Record<string, string>>) ?? [],
       profileCertifications:
@@ -189,6 +306,8 @@ export function ProfileForm() {
         (profileQuery.data.profileProjects as Array<Record<string, string>>) ?? [],
       profileSkills: profileQuery.data.profileSkills ?? [],
       languages: profileQuery.data.languages ?? [],
+      mentorSpecialties: profileQuery.data.mentorSpecialties ?? [],
+      mentorExpertise: profileQuery.data.mentorExpertise ?? [],
     });
   }, [profileQuery.data]);
 
@@ -208,11 +327,10 @@ export function ProfileForm() {
           (profile.profileProjects as Array<Record<string, string>>) ?? [],
         profileSkills: profile.profileSkills ?? [],
         languages: profile.languages ?? [],
+        mentorSpecialties: profile.mentorSpecialties ?? [],
+        mentorExpertise: profile.mentorExpertise ?? [],
       });
-      const feedback = getSaveToastFeedback(
-        profileQuery.data,
-        submittedDraft,
-      );
+      const feedback = getSaveToastFeedback(profileQuery.data, submittedDraft);
       dismiss();
       toast({
         variant: "success",
@@ -255,14 +373,26 @@ export function ProfileForm() {
   });
 
   const fullName = useMemo(
-    () => [draft.firstName, draft.lastName].filter(Boolean).join(" "),
+    () => [draft.firstName, draft.lastName].filter(Boolean).join(" ").trim(),
     [draft.firstName, draft.lastName],
   );
 
-  const setField = <K extends keyof ProfileDraft>(
-    key: K,
-    value: ProfileDraft[K],
-  ) => {
+  const completeness = useMemo(() => {
+    const checks = [
+      Boolean(draft.firstName && draft.lastName),
+      Boolean(draft.headline?.trim()),
+      Boolean(draft.bio?.trim()),
+      Boolean(draft.targetRole?.trim()),
+      Boolean(draft.location?.trim()),
+      (draft.profileSkills?.length ?? 0) >= 3,
+      (draft.education?.length ?? 0) > 0 || (draft.profileProjects?.length ?? 0) > 0,
+      Object.values(draft.socialLinks ?? {}).some((v) => Boolean(v?.trim())),
+    ];
+    const done = checks.filter(Boolean).length;
+    return Math.round((done / checks.length) * 100);
+  }, [draft]);
+
+  const setField = <K extends keyof ProfileDraft>(key: K, value: ProfileDraft[K]) => {
     setDraft((current) => ({ ...current, [key]: value }));
   };
 
@@ -273,7 +403,10 @@ export function ProfileForm() {
     }));
   };
 
-  const addTextItem = (key: "profileSkills" | "languages", value: string) => {
+  const addTextItem = (
+    key: "profileSkills" | "languages" | "mentorSpecialties" | "mentorExpertise",
+    value: string,
+  ) => {
     const clean = value.trim();
     if (!clean) return;
     setDraft((current) => ({
@@ -282,7 +415,10 @@ export function ProfileForm() {
     }));
   };
 
-  const removeTextItem = (key: "profileSkills" | "languages", value: string) => {
+  const removeTextItem = (
+    key: "profileSkills" | "languages" | "mentorSpecialties" | "mentorExpertise",
+    value: string,
+  ) => {
     setDraft((current) => ({
       ...current,
       [key]: (current[key] ?? []).filter((item) => item !== value),
@@ -299,6 +435,17 @@ export function ProfileForm() {
     }));
   };
 
+  const updateRecord = (
+    key: "education" | "profileCertifications" | "profileProjects",
+    index: number,
+    value: Record<string, string>,
+  ) => {
+    setDraft((current) => ({
+      ...current,
+      [key]: (current[key] ?? []).map((item, idx) => (idx === index ? value : item)),
+    }));
+  };
+
   const removeRecord = (
     key: "education" | "profileCertifications" | "profileProjects",
     index: number,
@@ -309,376 +456,680 @@ export function ProfileForm() {
     }));
   };
 
+  const applySalaryHelper = (
+    currency: string,
+    minVal: string,
+    maxVal: string,
+    cycle: string,
+  ) => {
+    const cleanMin = minVal.trim();
+    const cleanMax = maxVal.trim();
+    if (!cleanMin && !cleanMax) return;
+    const rangeText =
+      cleanMin && cleanMax
+        ? `${currency} ${cleanMin} - ${cleanMax} / ${cycle}`
+        : `${currency} ${cleanMin || cleanMax} / ${cycle}`;
+    setField("preferredSalaryRange", rangeText);
+  };
+
+  const handleSave = () => {
+    if (updateMutation.isPending) return;
+    const payload = buildProfileUpdatePayload(draft);
+    const validationMessage = validateProfileUpdatePayload(payload);
+
+    if (validationMessage) {
+      dismiss();
+      toast({
+        variant: "destructive",
+        title: "Profile update failed",
+        description: validationMessage,
+      });
+      return;
+    }
+
+    updateMutation.mutate(payload);
+  };
+
   if (profileQuery.isLoading) {
     return <ProfileLoading />;
   }
 
+  const showMentorFields =
+    role === "MENTOR" ||
+    role === "ADMIN" ||
+    profileQuery.data?.role === "MENTOR" ||
+    profileQuery.data?.role === "ADMIN" ||
+    (draft.mentorSpecialties?.length ?? 0) > 0 ||
+    (draft.mentorExpertise?.length ?? 0) > 0;
+
   return (
-    <Card className="border border-border shadow-sm">
-      <CardHeader className="border-b border-border/70 p-6">
-        <CardTitle className="text-2xl">Profile Settings</CardTitle>
-        <p className="text-sm text-muted-foreground">
-          Build a professional identity that powers your public career portfolio.
-        </p>
-      </CardHeader>
-      <CardContent className="space-y-8 p-6">
-        <section className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-4">
-            <ProfileImagePreview avatarUrl={draft.avatarUrl} name={fullName}>
-              <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border border-border bg-muted/40 ring-2 ring-border/50 ring-offset-2 ring-offset-background cursor-pointer hover:opacity-90 transition-opacity">
-                {draft.avatarUrl && !imageError ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={getPublicImageUrl(draft.avatarUrl) ?? ""}
-                    alt=""
-                    className="h-full w-full object-cover"
-                    onError={() => setImageError(true)}
-                  />
-                ) : (
-                  <User className="h-10 w-10 text-muted-foreground" />
-                )}
+    <div className="space-y-6 pb-8">
+      {/* Identity Hero & Completeness Card */}
+      <Card className="rounded-2xl border border-border/75 bg-card shadow-sm">
+        <CardHeader className="border-b border-border/60 p-5 sm:p-6">
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-wrap items-center gap-4">
+              <ProfileImagePreview avatarUrl={draft.avatarUrl} name={fullName}>
+                <div className="flex h-20 w-20 cursor-pointer items-center justify-center overflow-hidden rounded-2xl border border-border bg-muted/40 ring-2 ring-primary/15 ring-offset-2 ring-offset-background transition-opacity hover:opacity-90">
+                  {draft.avatarUrl && !imageError ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={getPublicImageUrl(draft.avatarUrl) ?? ""}
+                      alt=""
+                      className="h-full w-full object-cover"
+                      onError={() => setImageError(true)}
+                    />
+                  ) : (
+                    <User className="h-9 w-9 text-muted-foreground" />
+                  )}
+                </div>
+              </ProfileImagePreview>
+
+              <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="mb-0 text-xl font-bold tracking-tight text-foreground">
+                    {fullName || "Complete your name"}
+                  </h2>
+                  {draft.isPublicProfile && draft.username ? (
+                    <Link
+                      href={`/u/${draft.username}`}
+                      target="_blank"
+                      className="inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 hover:underline dark:text-emerald-300"
+                    >
+                      Public portfolio
+                      <ExternalLink className="h-3 w-3" />
+                    </Link>
+                  ) : null}
+                </div>
+                <p className="mb-0 text-xs text-muted-foreground">
+                  @{draft.username || "username"}
+                  {draft.targetRole ? ` · Target: ${draft.targetRole}` : ""}
+                </p>
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <label className="inline-flex h-8 cursor-pointer items-center justify-center rounded-xl border border-border/80 bg-background px-3 text-xs font-semibold shadow-sm transition hover:bg-muted/70">
+                    {uploadMutation.isPending ? (
+                      <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin text-primary" />
+                    ) : (
+                      <Camera className="mr-1.5 h-3.5 w-3.5 text-primary" />
+                    )}
+                    {uploadMutation.isPending ? "Uploading..." : "Change photo"}
+                    <input
+                      type="file"
+                      className="sr-only"
+                      accept="image/jpeg,image/png,image/webp"
+                      disabled={uploadMutation.isPending}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        if (file.size > 1 * 1024 * 1024) {
+                          toast({
+                            variant: "destructive",
+                            title: "File too large",
+                            description: "Profile photo must be less than 1MB.",
+                          });
+                          return;
+                        }
+                        const reader = new FileReader();
+                        reader.onload = () => setSelectedImage(reader.result as string);
+                        reader.readAsDataURL(file);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                  <span className="text-[11px] text-muted-foreground">
+                    JPG, PNG, WebP · Max 1MB
+                  </span>
+                </div>
               </div>
-            </ProfileImagePreview>
-            <div>
-              <p className="text-lg font-semibold text-foreground">
-                {fullName || "Your name"}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                @{draft.username || "username"}
-              </p>
+            </div>
+
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center lg:flex-col lg:items-end">
+              <div className="w-full min-w-[200px] rounded-xl border border-border/70 bg-muted/30 px-3.5 py-2.5 sm:w-56">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-medium text-muted-foreground">Profile completeness</span>
+                  <span className="font-bold text-primary tabular-nums">{completeness}%</span>
+                </div>
+                <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-primary/15">
+                  <div
+                    className="h-full rounded-full bg-primary transition-all duration-300"
+                    style={{ width: `${completeness}%` }}
+                  />
+                </div>
+              </div>
+
+              <Button
+                type="button"
+                className="h-10 rounded-xl px-5 text-xs font-semibold shadow-sm shadow-primary/20"
+                onClick={handleSave}
+                disabled={updateMutation.isPending}
+              >
+                {updateMutation.isPending ? (
+                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Save className="mr-1.5 h-3.5 w-3.5" />
+                )}
+                {updateMutation.isPending ? "Saving..." : "Save Changes"}
+              </Button>
             </div>
           </div>
-          <div className="flex flex-col gap-2">
-            <label className="inline-flex h-11 cursor-pointer items-center justify-center rounded-2xl border border-border bg-card px-5 text-sm font-semibold shadow-sm transition-all hover:bg-muted/80 active:scale-95 disabled:pointer-events-none disabled:opacity-50">
-              {uploadMutation.isPending ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin text-accent" />
-              ) : (
-                <Camera className="mr-2 h-4 w-4 text-accent" />
-              )}
-              {uploadMutation.isPending ? "Uploading..." : "Change photo"}
-              <input
-                type="file"
-                className="sr-only"
-                accept="image/jpeg,image/png,image/webp"
-                disabled={uploadMutation.isPending}
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
+        </CardHeader>
 
-                  // 1MB Client-side validation
-                  if (file.size > 1 * 1024 * 1024) {
-                    toast({
-                      variant: "destructive",
-                      title: "File too large",
-                      description: "Profile photo must be less than 1MB.",
-                    });
-                    return;
-                  }
-
-                  const reader = new FileReader();
-                  reader.onload = () => {
-                    setSelectedImage(reader.result as string);
-                  };
-                  reader.readAsDataURL(file);
-
-                  // Reset input so same file can be re-selected if needed
-                  e.target.value = '';
-                }}
-              />
-            </label>
-            <p className="text-[11px] text-muted-foreground">
-              JPG, PNG or WebP. Max 1MB.
-            </p>
-          </div>
-        </section>
-
-        {selectedImage && (
-          <ProfileImageEditor
-            image={selectedImage}
-            onCancel={() => setSelectedImage(null)}
-            onConfirm={(croppedBlob) => {
-              // Convert Blob back to File for the mutation
-              const file = new File([croppedBlob], "profile-photo.jpg", {
-                type: "image/jpeg",
-              });
-              uploadMutation.mutate(file);
-              setSelectedImage(null);
-            }}
-          />
-        )}
-
-        <Section title="Identity">
-          <Field label="First name" value={draft.firstName} onChange={(value) => setField("firstName", value)} />
-          <Field label="Last name" value={draft.lastName} onChange={(value) => setField("lastName", value)} />
-          <Field label="Username" value={draft.username} onChange={(value) => setField("username", value)} />
-          <Field label="Phone number" value={draft.phoneNumber} onChange={(value) => setField("phoneNumber", value)} />
-          <Field label="Target role" value={draft.targetRole} onChange={(value) => setField("targetRole", value)} />
-          <Field label="Location" value={draft.location} onChange={(value) => setField("location", value)} />
-          <Field label="Current company" value={draft.currentCompany} onChange={(value) => setField("currentCompany", value)} />
-          <Field label="Current position" value={draft.currentPosition} onChange={(value) => setField("currentPosition", value)} />
-          <Field
-            label="Years of experience"
-            type="number"
-            value={draft.yearsExperience ?? ""}
-            onChange={(value) => setField("yearsExperience", value === "" ? null : Number(value))}
-          />
-          <div className="space-y-2 md:col-span-2">
-            <label className="text-sm font-medium text-muted-foreground">Headline</label>
-            <Input value={draft.headline ?? ""} onChange={(event) => setField("headline", event.target.value)} className="h-12 rounded-2xl" />
-          </div>
-          <TextArea label="Bio" value={draft.bio} onChange={(value) => setField("bio", value)} />
-          <TextArea label="Experience summary" value={draft.experienceSummary} onChange={(value) => setField("experienceSummary", value)} />
-        </Section>
-
-        <Section title="Preferences">
-          <Field label="Preferred job type" value={draft.preferredJobType} onChange={(value) => setField("preferredJobType", value)} />
-          <PreferredWorkModeSelect
-            value={normalizePreferredWorkMode(draft.preferredWorkMode) ?? ""}
-            onChange={(value) =>
-              setField("preferredWorkMode", value === "" ? null : value)
-            }
-          />
-          <Field label="Preferred salary range" value={draft.preferredSalaryRange} onChange={(value) => setField("preferredSalaryRange", value)} />
-          <ToggleCard
-            title="Show email publicly"
-            description={draft.email ?? "Your account email"}
-            active={Boolean(draft.showEmail)}
-            onToggle={() => setField("showEmail", !draft.showEmail)}
-          />
-          <ToggleCard
-            title="Public profile"
-            description={`/u/${draft.username ?? "username"}`}
-            active={Boolean(draft.isPublicProfile)}
-            onToggle={() => setField("isPublicProfile", !draft.isPublicProfile)}
-          />
-        </Section>
-
-        <TagEditor
-          title="Skills"
-          value={skillInput}
-          onValueChange={setSkillInput}
-          items={draft.profileSkills ?? []}
-          placeholder="Add skill, e.g. React"
-          onAdd={() => {
-            addTextItem("profileSkills", skillInput);
-            setSkillInput("");
-          }}
-          onRemove={(item) => removeTextItem("profileSkills", item)}
-        />
-
-        <TagEditor
-          title="Languages"
-          value={languageInput}
-          onValueChange={setLanguageInput}
-          items={draft.languages ?? []}
-          placeholder="Add language, e.g. English"
-          onAdd={() => {
-            addTextItem("languages", languageInput);
-            setLanguageInput("");
-          }}
-          onRemove={(item) => removeTextItem("languages", item)}
-        />
-
-        <RecordEditor
-          title="Education"
-          items={draft.education ?? []}
-          fields={["school", "degree", "year"]}
-          onAdd={(value) => addRecord("education", value)}
-          onRemove={(index) => removeRecord("education", index)}
-        />
-        <RecordEditor
-          title="Certifications"
-          items={draft.profileCertifications ?? []}
-          fields={["title", "issuer", "url"]}
-          onAdd={(value) => addRecord("profileCertifications", value)}
-          onRemove={(index) => removeRecord("profileCertifications", index)}
-        />
-        <RecordEditor
-          title="Projects"
-          items={draft.profileProjects ?? []}
-          fields={["title", "description", "url", "technologies"]}
-          onAdd={(value) => addRecord("profileProjects", value)}
-          onRemove={(index) => removeRecord("profileProjects", index)}
-        />
-
-        <Section title="Links">
-          {profileSocialLinkKeys.map((key) => (
-            <Field
-              key={key}
-              label={key}
-              value={draft.socialLinks?.[key] ?? ""}
-              onChange={(value) => setSocial(key, value)}
-            />
-          ))}
-        </Section>
-
-        <div className="sticky bottom-4 flex justify-end">
-          <Button
-            className="h-12 rounded-2xl px-6 shadow-lg"
-            onClick={() => {
-              if (!updateMutation.isPending) {
-                const payload = buildProfileUpdatePayload(draft);
-                const validationMessage = validateProfileUpdatePayload(payload);
-
-                if (validationMessage) {
-                  dismiss();
-                  toast({
-                    variant: "destructive",
-                    title: "Profile update failed",
-                    description: validationMessage,
-                  });
-                  return;
-                }
-
-                updateMutation.mutate(payload);
-              }
-            }}
-            disabled={updateMutation.isPending}
+        {/* Sub-section Tabs */}
+        <CardContent className="p-3 sm:px-6 sm:py-3.5">
+          <div
+            role="tablist"
+            aria-label="Profile sections"
+            className="flex flex-wrap items-center gap-1.5"
           >
-            <Save className="mr-2 h-4 w-4" />
-            {updateMutation.isPending ? "Saving" : "Save Changes"}
-          </Button>
+            {profileTabs.map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={cn(
+                    "inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all",
+                    active
+                      ? "bg-primary text-primary-foreground shadow-sm shadow-primary/20"
+                      : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+                  )}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
+
+      {selectedImage && (
+        <ProfileImageEditor
+          image={selectedImage}
+          onCancel={() => setSelectedImage(null)}
+          onConfirm={(croppedBlob) => {
+            const file = new File([croppedBlob], "profile-photo.jpg", {
+              type: "image/jpeg",
+            });
+            uploadMutation.mutate(file);
+            setSelectedImage(null);
+          }}
+        />
+      )}
+
+      {/* TAB 1: IDENTITY & CONTACT */}
+      {activeTab === "identity" && (
+        <div className="space-y-5">
+          <SettingsSubGroup
+            title="Personal Identity"
+            description="Your display name, handle, and headline featured on your public portfolio."
+            badge="Required"
+          >
+            <ProfileField
+              label="First name"
+              value={draft.firstName}
+              placeholder="Enter first name"
+              onChange={(value) => setField("firstName", value)}
+            />
+            <ProfileField
+              label="Last name"
+              value={draft.lastName}
+              placeholder="Enter last name"
+              onChange={(value) => setField("lastName", value)}
+            />
+            <ProfileField
+              label="Username"
+              value={draft.username}
+              placeholder="your_handle"
+              hint={draft.username ? `Public URL: /u/${draft.username}` : "Letters, numbers, - or _"}
+              onChange={(value) => setField("username", value)}
+            />
+            <ProfileField
+              label="Professional headline"
+              value={draft.headline}
+              maxLength={160}
+              placeholder="e.g. Senior Frontend Engineer · React & Design Systems"
+              onChange={(value) => setField("headline", value)}
+            />
+            <ProfileTextArea
+              label="About / Bio"
+              value={draft.bio}
+              maxLength={1200}
+              placeholder="Write a concise summary of your background, strengths, and career focus..."
+              onChange={(value) => setField("bio", value)}
+            />
+          </SettingsSubGroup>
+
+          <SettingsSubGroup
+            title="Contact & Location"
+            description="Direct contact metadata used across applications and public recruiter previews."
+          >
+            <ProfileField
+              label="Account Email"
+              value={draft.email ?? ""}
+              readOnly
+              hint="Verified login email. Visibility controlled in Links & Privacy."
+            />
+            <ProfileField
+              label="Phone number"
+              value={draft.phoneNumber}
+              placeholder="+880 1XXX-XXXXXX"
+              onChange={(value) => setField("phoneNumber", value)}
+            />
+            <ProfileField
+              label="City / Country Location"
+              value={draft.location}
+              placeholder="e.g. Dhaka, Bangladesh"
+              className="md:col-span-2"
+              onChange={(value) => setField("location", value)}
+            />
+          </SettingsSubGroup>
         </div>
-      </CardContent>
-    </Card>
-  );
-}
+      )}
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="space-y-4">
-      <h3 className="text-base font-semibold text-foreground">{title}</h3>
-      <div className="grid gap-4 md:grid-cols-2">{children}</div>
-    </section>
-  );
-}
+      {/* TAB 2: CAREER & PREFERENCES */}
+      {activeTab === "career" && (
+        <div className="space-y-5">
+          <SettingsSubGroup
+            title="Current Role & Career Target"
+            description="Signals used by Career Pilot AI for job matching, CV alignment, and roadmaps."
+          >
+            <ProfileField
+              label="Current position"
+              value={draft.currentPosition}
+              placeholder="e.g. Software Engineer"
+              onChange={(value) => setField("currentPosition", value)}
+            />
+            <ProfileField
+              label="Current company"
+              value={draft.currentCompany}
+              placeholder="e.g. Acme Tech"
+              onChange={(value) => setField("currentCompany", value)}
+            />
+            <ProfileField
+              label="Target role"
+              value={draft.targetRole}
+              placeholder="e.g. Platform Analytics Lead"
+              onChange={(value) => setField("targetRole", value)}
+            />
+            <ProfileField
+              label="Years of experience"
+              type="number"
+              value={draft.yearsExperience ?? ""}
+              placeholder="0 - 60"
+              onChange={(value) =>
+                setField("yearsExperience", value === "" ? null : Number(value))
+              }
+            />
+            <ProfileTextArea
+              label="Experience summary"
+              value={draft.experienceSummary}
+              maxLength={1600}
+              placeholder="Highlight leadership scope, scale metrics, or domain impact..."
+              onChange={(value) => setField("experienceSummary", value)}
+            />
+          </SettingsSubGroup>
 
-function Field({
-  label,
-  value,
-  onChange,
-  type = "text",
-}: {
-  label: string;
-  value?: string | number | null;
-  onChange: (value: string) => void;
-  type?: string;
-}) {
-  return (
-    <div className="space-y-2">
-      <label className="text-sm font-medium capitalize text-muted-foreground">{label}</label>
-      <Input value={value ?? ""} type={type} onChange={(event) => onChange(event.target.value)} className="h-12 rounded-2xl" />
-    </div>
-  );
-}
+          <SettingsSubGroup
+            title="Job Search Preferences"
+            description="Customize your ideal engagement format, work mode, and compensation target."
+          >
+            {/* Child Group: Preferred Job Type */}
+            <div className="space-y-2 md:col-span-2">
+              <label className="text-xs font-semibold text-foreground">
+                Preferred job type
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {jobTypePresets.map((preset) => {
+                  const selected =
+                    (draft.preferredJobType ?? "").trim().toLowerCase() ===
+                    preset.toLowerCase();
+                  return (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setField("preferredJobType", preset)}
+                      className={cn(
+                        "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+                        selected
+                          ? "border-primary/30 bg-primary/10 text-primary"
+                          : "border-border/75 bg-background text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      {preset}
+                    </button>
+                  );
+                })}
+              </div>
+              <ProfileField
+                label="Custom job type value"
+                value={draft.preferredJobType}
+                placeholder="e.g. Full-time"
+                onChange={(value) => setField("preferredJobType", value)}
+              />
+            </div>
 
-function PreferredWorkModeSelect({
-  value,
-  onChange,
-}: {
-  value: PreferredWorkModeSelectValue;
-  onChange: (value: PreferredWorkModeSelectValue) => void;
-}) {
-  return (
-    <div className="space-y-2">
-      <label className="text-sm font-medium text-muted-foreground">
-        Preferred work mode
-      </label>
-      <select
-        value={value}
-        onChange={(event) =>
-          onChange(event.target.value as PreferredWorkModeSelectValue)
-        }
-        className="h-12 w-full rounded-2xl border border-border bg-background px-4 text-sm text-foreground outline-none"
-      >
-        {preferredWorkModeOptions.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
-}
+            {/* Child Group: Preferred Work Mode Segmented Selector */}
+            <div className="space-y-2 md:col-span-2">
+              <label className="text-xs font-semibold text-foreground">
+                Preferred work mode
+              </label>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {preferredWorkModeOptions.map((option) => {
+                  const currentMode = normalizePreferredWorkMode(draft.preferredWorkMode) ?? "";
+                  const selected = currentMode === option.value;
+                  return (
+                    <button
+                      key={option.label}
+                      type="button"
+                      onClick={() =>
+                        setField(
+                          "preferredWorkMode",
+                          option.value === "" ? null : option.value,
+                        )
+                      }
+                      className={cn(
+                        "flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-all",
+                        selected
+                          ? "border-primary/40 bg-primary/10 text-primary shadow-sm"
+                          : "border-border/75 bg-background text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      {selected ? <CheckCircle2 className="h-3.5 w-3.5" /> : null}
+                      <span>{option.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
-function TextArea({ label, value, onChange }: { label: string; value?: string | null; onChange: (value: string) => void }) {
-  return (
-    <div className="space-y-2 md:col-span-2">
-      <label className="text-sm font-medium text-muted-foreground">{label}</label>
-      <textarea value={value ?? ""} onChange={(event) => onChange(event.target.value)} className="min-h-28 w-full rounded-2xl border border-border bg-background px-4 py-3 text-sm text-foreground outline-none" />
-    </div>
-  );
-}
+            {/* Child Group: Salary Range Builder + Direct Field */}
+            <div className="space-y-3 rounded-xl border border-border/70 bg-background/60 p-4 md:col-span-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="mb-0 text-xs font-semibold text-foreground">
+                  Preferred salary range
+                </p>
+                <span className="text-[11px] text-muted-foreground">
+                  Quick range builder or type directly below
+                </span>
+              </div>
+              <div className="grid gap-2.5 sm:grid-cols-4">
+                <select
+                  aria-label="Salary currency"
+                  value={salaryCurrency}
+                  onChange={(e) => {
+                    setSalaryCurrency(e.target.value);
+                    applySalaryHelper(e.target.value, salaryMin, salaryMax, salaryCycle);
+                  }}
+                  className="h-9 rounded-xl border border-border/80 bg-background px-3 text-xs text-foreground outline-none"
+                >
+                  {["USD", "BDT", "EUR", "GBP"].map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  value={salaryMin}
+                  placeholder="Min (e.g. 90k)"
+                  onChange={(e) => {
+                    setSalaryMin(e.target.value);
+                    applySalaryHelper(salaryCurrency, e.target.value, salaryMax, salaryCycle);
+                  }}
+                  className="h-9 rounded-xl border border-border/80 bg-background px-3 text-xs text-foreground outline-none"
+                />
+                <input
+                  type="text"
+                  value={salaryMax}
+                  placeholder="Max (e.g. 120k)"
+                  onChange={(e) => {
+                    setSalaryMax(e.target.value);
+                    applySalaryHelper(salaryCurrency, salaryMin, e.target.value, salaryCycle);
+                  }}
+                  className="h-9 rounded-xl border border-border/80 bg-background px-3 text-xs text-foreground outline-none"
+                />
+                <select
+                  aria-label="Salary cycle"
+                  value={salaryCycle}
+                  onChange={(e) => {
+                    setSalaryCycle(e.target.value);
+                    applySalaryHelper(salaryCurrency, salaryMin, salaryMax, e.target.value);
+                  }}
+                  className="h-9 rounded-xl border border-border/80 bg-background px-3 text-xs text-foreground outline-none"
+                >
+                  <option value="yr">Per year</option>
+                  <option value="mo">Per month</option>
+                </select>
+              </div>
+              <ProfileField
+                label="Formatted salary target"
+                value={draft.preferredSalaryRange}
+                placeholder="e.g. USD 90k - 120k / yr"
+                onChange={(value) => setField("preferredSalaryRange", value)}
+              />
+            </div>
+          </SettingsSubGroup>
 
-function ToggleCard({ title, description, active, onToggle }: { title: string; description: string; active: boolean; onToggle: () => void }) {
-  return (
-    <div className="flex items-center justify-between gap-4 rounded-2xl border border-border bg-muted/30 p-4">
-      <div>
-        <p className="text-sm font-semibold text-foreground">{title}</p>
-        <p className="text-xs text-muted-foreground">{description}</p>
-      </div>
-      <Button type="button" variant={active ? "default" : "outline"} className="h-10 rounded-xl" onClick={onToggle}>
-        {active ? <Eye className="mr-2 h-4 w-4" /> : <EyeOff className="mr-2 h-4 w-4" />}
-        {active ? "On" : "Off"}
-      </Button>
-    </div>
-  );
-}
+          {showMentorFields && (
+            <div className="space-y-5">
+              <ProfileTagEditor
+                title="Mentor Specialties"
+                description="Primary areas where you guide mentees (e.g. Frontend Architecture, Resume Reviews)."
+                value={specialtyInput}
+                onValueChange={setSpecialtyInput}
+                items={draft.mentorSpecialties ?? []}
+                placeholder="Add specialty and press Enter"
+                suggestions={["Resume Reviews", "System Design", "Career Transition", "Mock Interviews"]}
+                onAdd={() => {
+                  addTextItem("mentorSpecialties", specialtyInput);
+                  setSpecialtyInput("");
+                }}
+                onQuickAdd={(item) => addTextItem("mentorSpecialties", item)}
+                onRemove={(item) => removeTextItem("mentorSpecialties", item)}
+              />
+              <ProfileTagEditor
+                title="Mentor Domain Expertise"
+                description="Specific stacks, leadership tracks, or industries you mentor in."
+                value={expertiseInput}
+                onValueChange={setExpertiseInput}
+                items={draft.mentorExpertise ?? []}
+                placeholder="Add expertise domain and press Enter"
+                suggestions={["Engineering Leadership", "SaaS Product", "Data & Analytics", "Full-Stack Web"]}
+                onAdd={() => {
+                  addTextItem("mentorExpertise", expertiseInput);
+                  setExpertiseInput("");
+                }}
+                onQuickAdd={(item) => addTextItem("mentorExpertise", item)}
+                onRemove={(item) => removeTextItem("mentorExpertise", item)}
+              />
+            </div>
+          )}
+        </div>
+      )}
 
-function TagEditor({ title, items, value, onValueChange, placeholder, onAdd, onRemove }: { title: string; items: string[]; value: string; onValueChange: (value: string) => void; placeholder: string; onAdd: () => void; onRemove: (item: string) => void }) {
-  return (
-    <section className="space-y-4">
-      <h3 className="text-base font-semibold text-foreground">{title}</h3>
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <Input value={value} onChange={(event) => onValueChange(event.target.value)} placeholder={placeholder} className="h-12 rounded-2xl" />
-        <Button type="button" variant="outline" className="h-12 rounded-2xl" onClick={onAdd}>
-          <Plus className="mr-2 h-4 w-4" />
-          Add
+      {/* TAB 3: SKILLS & LANGUAGES */}
+      {activeTab === "skills" && (
+        <div className="space-y-5">
+          <ProfileTagEditor
+            title="Core Skills"
+            description="Displayed on your portfolio and factored into job & roadmap skill gap scoring."
+            value={skillInput}
+            onValueChange={setSkillInput}
+            items={draft.profileSkills ?? []}
+            placeholder="Add skill, e.g. React or SQL (press Enter)"
+            suggestions={skillSuggestions}
+            onAdd={() => {
+              addTextItem("profileSkills", skillInput);
+              setSkillInput("");
+            }}
+            onQuickAdd={(item) => addTextItem("profileSkills", item)}
+            onRemove={(item) => removeTextItem("profileSkills", item)}
+          />
+
+          <ProfileTagEditor
+            title="Languages"
+            description="Spoken or working proficiency languages visible on your profile."
+            value={languageInput}
+            onValueChange={setLanguageInput}
+            items={draft.languages ?? []}
+            placeholder="Add language, e.g. English (press Enter)"
+            suggestions={languageSuggestions}
+            onAdd={() => {
+              addTextItem("languages", languageInput);
+              setLanguageInput("");
+            }}
+            onQuickAdd={(item) => addTextItem("languages", item)}
+            onRemove={(item) => removeTextItem("languages", item)}
+          />
+        </div>
+      )}
+
+      {/* TAB 4: EDUCATION, CERTIFICATIONS & PROJECTS */}
+      {activeTab === "credentials" && (
+        <div className="space-y-5">
+          <StructuredRecordEditor
+            title="Education"
+            description="Academic degrees, bootcamps, coursework, and graduation dates."
+            items={draft.education ?? []}
+            fields={educationFields}
+            emptyLabel="No education entries added yet."
+            onAdd={(value) => addRecord("education", value)}
+            onUpdate={(index, value) => updateRecord("education", index, value)}
+            onRemove={(index) => removeRecord("education", index)}
+          />
+
+          <StructuredRecordEditor
+            title="Certifications"
+            description="Verified credentials, issuing bodies, credential IDs, and verification links."
+            items={draft.profileCertifications ?? []}
+            fields={certificationFields}
+            emptyLabel="No certifications added yet."
+            onAdd={(value) => addRecord("profileCertifications", value)}
+            onUpdate={(index, value) =>
+              updateRecord("profileCertifications", index, value)
+            }
+            onRemove={(index) => removeRecord("profileCertifications", index)}
+          />
+
+          <StructuredRecordEditor
+            title="Projects"
+            description="Portfolio builds with your role, timeline, stack, and measurable impact."
+            items={draft.profileProjects ?? []}
+            fields={projectFields}
+            emptyLabel="No featured projects added yet."
+            onAdd={(value) => addRecord("profileProjects", value)}
+            onUpdate={(index, value) => updateRecord("profileProjects", index, value)}
+            onRemove={(index) => removeRecord("profileProjects", index)}
+          />
+        </div>
+      )}
+
+      {/* TAB 5: LINKS & PRIVACY */}
+      {activeTab === "links" && (
+        <div className="space-y-5">
+          <SettingsSubGroup
+            title="Social & Portfolio Links"
+            description="URLs automatically normalize to https:// when saved."
+          >
+            {profileSocialLinkKeys.map((key) => {
+              const meta = socialLinkMetadata[key];
+              const currentUrl = draft.socialLinks?.[key] ?? "";
+              return (
+                <ProfileField
+                  key={key}
+                  label={meta.label}
+                  labelAction={
+                    currentUrl.trim() ? (
+                      <a
+                        href={
+                          /^https?:\/\//i.test(currentUrl)
+                            ? currentUrl
+                            : `https://${currentUrl}`
+                        }
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline"
+                      >
+                        Test link
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    ) : null
+                  }
+                  value={currentUrl}
+                  placeholder={meta.placeholder}
+                  hint={meta.hint}
+                  onChange={(value) => setSocial(key, value)}
+                />
+              );
+            })}
+          </SettingsSubGroup>
+
+          <SettingsSubGroup
+            title="Portfolio Visibility & Privacy"
+            description="Control what visitors see on your public Career Pilot profile."
+          >
+            <div className="flex items-center justify-between gap-4 rounded-xl border border-border/75 bg-background/60 p-4">
+              <div className="min-w-0">
+                <p className="mb-0 text-sm font-semibold text-foreground">
+                  Public profile
+                </p>
+                <p className="mb-0 mt-0.5 truncate text-xs text-muted-foreground">
+                  {draft.username ? `/u/${draft.username}` : "Enable a shareable career link"}
+                </p>
+              </div>
+              <SwitchControl
+                checked={Boolean(draft.isPublicProfile)}
+                onCheckedChange={() =>
+                  setField("isPublicProfile", !draft.isPublicProfile)
+                }
+                label="Toggle public profile"
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-4 rounded-xl border border-border/75 bg-background/60 p-4">
+              <div className="min-w-0">
+                <p className="mb-0 text-sm font-semibold text-foreground">
+                  Show email publicly
+                </p>
+                <p className="mb-0 mt-0.5 truncate text-xs text-muted-foreground">
+                  {draft.email ?? "Your account email"}
+                </p>
+              </div>
+              <SwitchControl
+                checked={Boolean(draft.showEmail)}
+                onCheckedChange={() => setField("showEmail", !draft.showEmail)}
+                label="Toggle public email visibility"
+              />
+            </div>
+          </SettingsSubGroup>
+        </div>
+      )}
+
+      {/* Sticky Save Action Bar */}
+      <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/80 bg-card/95 px-5 py-3.5 shadow-lg backdrop-blur">
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <Sparkles className="h-4 w-4 text-primary" />
+          <span>Changes across all profile tabs are saved together.</span>
+        </div>
+        <Button
+          type="button"
+          className="h-10 rounded-xl px-5 text-xs font-semibold shadow-sm shadow-primary/20"
+          onClick={handleSave}
+          disabled={updateMutation.isPending}
+        >
+          {updateMutation.isPending ? (
+            <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <Save className="mr-1.5 h-3.5 w-3.5" />
+          )}
+          {updateMutation.isPending ? "Saving..." : "Save Changes"}
         </Button>
       </div>
-      <div className="flex flex-wrap gap-2">
-        {items.map((item) => (
-          <button key={item} type="button" onClick={() => onRemove(item)} className="rounded-full bg-accent/10 px-3 py-1 text-xs font-medium text-accent hover:bg-accent/20">
-            {item} x
-          </button>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function RecordEditor({ title, items, fields, onAdd, onRemove }: { title: string; items: Array<Record<string, string>>; fields: string[]; onAdd: (value: Record<string, string>) => void; onRemove: (index: number) => void }) {
-  const [record, setRecord] = useState<Record<string, string>>({});
-
-  return (
-    <section className="space-y-4">
-      <h3 className="text-base font-semibold text-foreground">{title}</h3>
-      <div className="grid gap-3 md:grid-cols-2">
-        {fields.map((field) => (
-          <Input key={field} value={record[field] ?? ""} onChange={(event) => setRecord((current) => ({ ...current, [field]: event.target.value }))} placeholder={field} className="h-12 rounded-2xl" />
-        ))}
-      </div>
-      <Button type="button" variant="outline" className="h-11 rounded-2xl" onClick={() => {
-        if (!Object.values(record).some(Boolean)) return;
-        onAdd(record);
-        setRecord({});
-      }}>
-        <Plus className="mr-2 h-4 w-4" />
-        Add {title.toLowerCase()}
-      </Button>
-      <div className="grid gap-3 md:grid-cols-2">
-        {items.map((item, index) => (
-          <div key={`${title}-${index}`} className="flex items-start justify-between gap-3 rounded-2xl border border-border/70 p-4">
-            <div>
-              <p className="font-semibold text-foreground">{String(item.title ?? item.school ?? item.degree ?? "Entry")}</p>
-              <p className="mt-1 text-sm text-muted-foreground">{Object.entries(item).filter(([, value]) => value).map(([key, value]) => `${key}: ${value}`).join(" - ")}</p>
-            </div>
-            <Button type="button" size="icon" variant="ghost" className="h-9 w-9 rounded-xl" onClick={() => onRemove(index)}>
-              <Trash2 className="h-4 w-4" />
-            </Button>
-          </div>
-        ))}
-      </div>
-    </section>
+    </div>
   );
 }

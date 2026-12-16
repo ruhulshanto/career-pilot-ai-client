@@ -35,10 +35,10 @@ export function DashboardHero({ name, summary }: Props) {
           </div>
 
           <div className="max-w-3xl space-y-3">
-            <h2 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">
+            <h2 className="mb-0 text-2xl font-semibold tracking-tight text-foreground md:text-3xl">
               Your career command center is ready, {name}.
             </h2>
-            <p className="max-w-2xl text-sm leading-6 text-muted-foreground md:text-base">
+            <p className="mb-0 max-w-2xl text-sm leading-6 text-muted-foreground md:text-base">
               Resume intelligence, interview signals, roadmap progress, job
               matches, and notifications are now summarized from live platform
               data.
@@ -65,8 +65,8 @@ export function DashboardHero({ name, summary }: Props) {
               </Link>
             </Button>
             <Button asChild variant="ghost">
-              <Link href={getWorkspaceHref(workspaceBase, "chat")}>
-                Ask CareerAI
+              <Link href={getWorkspaceHref(workspaceBase, "jobs")}>
+                Job Matches
               </Link>
             </Button>
           </div>
@@ -75,10 +75,10 @@ export function DashboardHero({ name, summary }: Props) {
         <div className="rounded-xl border border-border/80 bg-muted/25 p-5">
           <div className="mb-5 flex items-center justify-between">
             <div>
-              <p className="text-sm font-semibold text-foreground">
+              <p className="mb-0 text-sm font-semibold text-foreground">
                 Career Readiness
               </p>
-              <p className="text-xs text-muted-foreground">
+              <p className="mb-0 text-xs text-muted-foreground">
                 Live weighted platform score
               </p>
             </div>

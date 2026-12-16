@@ -169,6 +169,12 @@ export const buildProfileUpdatePayload = (
     profileSkills: cleanStringArray(draft.profileSkills),
     languages: cleanStringArray(draft.languages),
     preferredWorkMode: normalizePreferredWorkMode(draft.preferredWorkMode),
+    ...(draft.mentorSpecialties !== undefined
+      ? { mentorSpecialties: cleanStringArray(draft.mentorSpecialties) }
+      : {}),
+    ...(draft.mentorExpertise !== undefined
+      ? { mentorExpertise: cleanStringArray(draft.mentorExpertise) }
+      : {}),
     socialLinks: Object.fromEntries(
       profileSocialLinkKeys
         .map(

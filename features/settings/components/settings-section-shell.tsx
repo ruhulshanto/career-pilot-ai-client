@@ -16,16 +16,16 @@ export function SettingsSectionShell({ children }: SettingsSectionShellProps) {
   return (
     <DashboardShell
       title="Settings"
-      description="Manage your profile details, notification preferences, security, and account plan."
+      description="Configure your public portfolio, notification cadence, account security, and workspace plan."
     >
-      <div className="grid gap-6 lg:grid-cols-4 lg:gap-10">
+      <div className="grid items-start gap-6 lg:grid-cols-[270px_minmax(0,1fr)] lg:gap-8">
         <SettingsSidebar />
         <motion.div
           key={pathname}
-          initial={{ opacity: 0, y: 10 }}
+          initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.18 }}
-          className="space-y-8 lg:col-span-3"
+          transition={{ duration: 0.16 }}
+          className="min-w-0 space-y-6"
         >
           {children}
         </motion.div>

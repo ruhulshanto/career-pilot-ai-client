@@ -1,45 +1,51 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertCircle,
+  ArrowLeft,
   ArrowRight,
+  Award,
   BarChart3,
   Bot,
   CalendarClock,
+  Check,
   CheckCircle2,
-  ClipboardCheck,
   Clock3,
+  Layers,
   Lightbulb,
+  ListChecks,
   Loader2,
   LockKeyhole,
-  MessageSquare,
   Play,
   RefreshCcw,
+  Route,
   Send,
+  Sparkles,
 } from "lucide-react";
-import Link from "next/link";
-import { Card, CardContent } from "@/shared/components/ui/card";
-import { Button } from "@/shared/components/ui/button";
-import { Input } from "@/shared/components/ui/input";
+import { toast as sonnerToast } from "sonner";
+
 import {
   Alert,
   AlertDescription,
   AlertTitle,
 } from "@/shared/components/ui/alert";
+import { Button } from "@/shared/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/shared/components/ui/card";
+import { Input } from "@/shared/components/ui/input";
+import { CardGridLoading, TableLoading } from "@/shared/components/loading/loading-system";
 import { useToast } from "@/shared/hooks/use-toast";
 import { useWorkspaceBase } from "@/shared/hooks/use-workspace-base";
 import { getWorkspaceHref } from "@/shared/lib/role-routing";
 import { cn } from "@/shared/lib/utils";
-import { toast as sonnerToast } from "sonner";
 import {
   interviewApi,
   type InterviewQuestion,
   type InterviewSession,
   type InterviewSlot,
 } from "@/services/api/interview";
-import { CardGridLoading, TableLoading } from "@/shared/components/loading/loading-system";
 
 type InterviewSimulationCardProps = {
   activeSessionId: string | null;
@@ -51,13 +57,17 @@ type InterviewSimulationCardProps = {
 type FeedbackFocus = "all" | "strengths" | "weaknesses";
 type FeedbackSort = "default" | "score-high" | "score-low";
 type ScheduleMode = "now" | "slot";
+type PracticeLayout = "step" | "all";
 
-const levelOptions = ["Entry", "Junior", "Mid", "Senior", "Lead"];
+const levelOptions = ["Entry", "Junior", "Mid", "Senior", "Lead"] as const;
+const questionCountOptions = [3, 5, 8, 10] as const;
+
 const feedbackFocusOptions: Array<{ value: FeedbackFocus; label: string }> = [
-  { value: "all", label: "All" },
-  { value: "strengths", label: "Strengths" },
-  { value: "weaknesses", label: "Weaknesses" },
+  { value: "all", label: "All Feedback" },
+  { value: "strengths", label: "What Worked" },
+  { value: "weaknesses", label: "To Improve" },
 ];
+
 const feedbackSortOptions: Array<{ value: FeedbackSort; label: string }> = [
   { value: "default", label: "Question order" },
   { value: "score-high", label: "Highest score" },
@@ -66,11 +76,12 @@ const feedbackSortOptions: Array<{ value: FeedbackSort; label: string }> = [
 
 const statusText: Record<InterviewSession["status"], string> = {
   SCHEDULED: "Scheduled",
-  ACTIVE: "Practice in progress",
-  IN_PROGRESS: "Practice in progress",
-  COMPLETED: "Feedback ready",
+  ACTIVE: "In Progress",
+  IN_PROGRESS: "In Progress",
+  COMPLETED: "Evaluation Ready",
   CANCELLED: "Cancelled",
 };
+
 const SLOT_START_BUFFER_MS = 5 * 60 * 1000;
 
 const formatError = (error: unknown) =>
@@ -137,12 +148,13 @@ export function InterviewSimulationCard({
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const bookingToastIdRef = useRef<string | number | null>(null);
-  const [roleTarget, setRoleTarget] = useState(
-    initialRole || "Frontend Developer",
-  );
+
+  const [roleTarget, setRoleTarget] = useState(initialRole || "Frontend Developer");
   const [level, setLevel] = useState(initialLevel || "Junior");
   const [questionCount, setQuestionCount] = useState(5);
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [practiceLayout, setPracticeLayout] = useState<PracticeLayout>("step");
   const [feedbackQueued, setFeedbackQueued] = useState(false);
   const [feedbackFocus, setFeedbackFocus] = useState<FeedbackFocus>("all");
   const [feedbackSort, setFeedbackSort] = useState<FeedbackSort>("default");
@@ -169,13 +181,9 @@ export function InterviewSimulationCard({
   const questions = session?.questions ?? [];
   const feedback = session?.aiFeedbacks?.[0];
   const scheduledAtLabel = formatScheduledAt(session?.scheduledAt);
-  const scheduledAtMs = session?.scheduledAt
-    ? new Date(session.scheduledAt).getTime()
-    : null;
+  const scheduledAtMs = session?.scheduledAt ? new Date(session.scheduledAt).getTime() : null;
   const isScheduledForFuture = Boolean(
-    scheduledAtMs &&
-      scheduledAtMs > nowMs &&
-      session?.status === "SCHEDULED",
+    scheduledAtMs && scheduledAtMs > nowMs && session?.status === "SCHEDULED",
   );
   const perQuestionFeedback = feedback?.questionFeedback ?? [];
   const isGeneratingQuestions =
@@ -202,6 +210,7 @@ export function InterviewSimulationCard({
     staleTime: 60_000,
     retry: 1,
   });
+
   const availableSlots = useMemo(
     () =>
       (slotsQuery.data ?? [])
@@ -213,19 +222,22 @@ export function InterviewSimulationCard({
         .slice(0, 10),
     [nowMs, slotsQuery.data],
   );
+
   const selectedSlotLabel = formatScheduledAt(selectedSlot ?? undefined);
   const pendingSlotDate = formatSlotDate(pendingSlot?.startsAt);
   const pendingSlotStart = formatSlotTime(pendingSlot?.startsAt);
   const pendingSlotEnd = formatSlotTime(pendingSlot?.endsAt);
   const localTimeZone = getLocalTimeZone();
 
-  const allAnswersReady = useMemo(
+  const answeredCount = useMemo(
     () =>
-      questions.length > 0 &&
-      questions.every(
-        (question) => (answers[question.questionId] ?? "").trim().length >= 5,
-      ),
+      questions.filter((q) => (answers[q.questionId] ?? "").trim().length >= 5).length,
     [answers, questions],
+  );
+
+  const allAnswersReady = useMemo(
+    () => questions.length > 0 && answeredCount === questions.length,
+    [answeredCount, questions.length],
   );
 
   const visibleQuestionFeedback = useMemo(() => {
@@ -258,6 +270,7 @@ export function InterviewSimulationCard({
 
   useEffect(() => {
     if (!questions.length) return;
+    setCurrentQuestionIndex((prev) => Math.min(prev, questions.length - 1));
     setAnswers((current) => {
       const next = { ...current };
       for (const question of questions) {
@@ -270,27 +283,23 @@ export function InterviewSimulationCard({
   }, [questions]);
 
   useEffect(() => {
-    if (initialRole) {
-      setRoleTarget(initialRole);
-    }
+    setCurrentQuestionIndex(0);
+  }, [activeSessionId]);
+
+  useEffect(() => {
+    if (initialRole) setRoleTarget(initialRole);
   }, [initialRole]);
 
   useEffect(() => {
-    if (initialLevel) {
-      setLevel(initialLevel);
-    }
+    if (initialLevel) setLevel(initialLevel);
   }, [initialLevel]);
 
   useEffect(() => {
-    if (feedback) {
-      setFeedbackQueued(false);
-    }
+    if (feedback) setFeedbackQueued(false);
   }, [feedback]);
 
   useEffect(() => {
-    if (scheduleMode === "now") {
-      setPendingSlot(null);
-    }
+    if (scheduleMode === "now") setPendingSlot(null);
   }, [scheduleMode]);
 
   useEffect(() => {
@@ -340,13 +349,9 @@ export function InterviewSimulationCard({
 
   useEffect(() => {
     if (!pendingSlot) return;
-
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setPendingSlot(null);
-      }
+      if (event.key === "Escape") setPendingSlot(null);
     };
-
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [pendingSlot]);
@@ -364,6 +369,7 @@ export function InterviewSimulationCard({
       }),
     onSuccess: async (createdSession) => {
       setAnswers({});
+      setCurrentQuestionIndex(0);
       setFeedbackQueued(false);
       setFeedbackFocus("all");
       setFeedbackSort("default");
@@ -378,20 +384,15 @@ export function InterviewSimulationCard({
       }
       if (wasScheduled) {
         sonnerToast.success("Interview scheduled", {
-          description: `Booked for ${formatScheduledAt(
-            createdSession.scheduledAt,
-          )}. You can remove it from Scheduled interviews if needed.`,
+          description: `Booked for ${formatScheduledAt(createdSession.scheduledAt)}.`,
         });
       }
       toast({
         variant: wasScheduled ? "success" : "default",
         title: wasScheduled ? "Interview scheduled" : "Interview started",
-        description:
-          wasScheduled
-            ? `Booked for ${formatScheduledAt(
-                createdSession.scheduledAt,
-              )}. Questions are prepared early; answering unlocks at the scheduled time. Next: watch the countdown in Interview History or return when the slot begins.`
-            : "AI question generation is now in progress.",
+        description: wasScheduled
+          ? `Booked for ${formatScheduledAt(createdSession.scheduledAt)}. Questions are prepared early and unlock at your slot time.`
+          : "AI question generation is now in progress.",
       });
     },
     onError: (error) => {
@@ -399,9 +400,7 @@ export function InterviewSimulationCard({
         sonnerToast.dismiss(bookingToastIdRef.current);
         bookingToastIdRef.current = null;
       }
-      sonnerToast.error("Could not book schedule", {
-        description: formatError(error),
-      });
+      sonnerToast.error("Could not book schedule", { description: formatError(error) });
       toast({
         title: "Could not start interview",
         description: formatError(error),
@@ -418,12 +417,9 @@ export function InterviewSimulationCard({
           answer: answers[question.questionId].trim(),
         })),
         transcript: questions
-          .map(
-            (question) =>
-              `${question.prompt}\n${answers[question.questionId].trim()}`,
-          )
+          .map((question) => `${question.prompt}\n${answers[question.questionId].trim()}`)
           .join("\n\n"),
-    }),
+      }),
     onMutate: () => {
       setFeedbackQueued(true);
       setFeedbackFocus("all");
@@ -437,7 +433,7 @@ export function InterviewSimulationCard({
       await queryClient.invalidateQueries({ queryKey: ["career-context"] });
       toast({
         title: "Answers submitted",
-        description: "AI feedback is being generated.",
+        description: "AI evaluation is being generated.",
       });
     },
     onError: (error) => {
@@ -453,14 +449,14 @@ export function InterviewSimulationCard({
   const startNewInterview = () => {
     onSessionChange(null);
     setAnswers({});
+    setCurrentQuestionIndex(0);
     setFeedbackQueued(false);
     setFeedbackFocus("all");
     setFeedbackSort("default");
   };
 
   const isWaitingForFeedback =
-    submitMutationIsBusy(submitMutation.isPending, feedbackQueued) ||
-    isGeneratingFeedback;
+    submitMutation.isPending || feedbackQueued || isGeneratingFeedback;
 
   const confirmPendingSlot = () => {
     if (!pendingSlot) return;
@@ -487,9 +483,7 @@ export function InterviewSimulationCard({
   const handleScheduleModeChange = (mode: ScheduleMode) => {
     setScheduleMode(mode);
     setNowMs(Date.now());
-    if (mode === "slot") {
-      void slotsQuery.refetch();
-    }
+    if (mode === "slot") void slotsQuery.refetch();
   };
 
   const handleSlotClick = (slot: InterviewSlot) => {
@@ -507,472 +501,788 @@ export function InterviewSimulationCard({
     setPendingSlot(slot);
   };
 
+  const activeQuestion = questions[currentQuestionIndex];
+  const overallScore = Math.round(feedback?.score ?? session?.score ?? 0);
+
   return (
-    <Card className="lg:col-span-2 h-full border border-border shadow-sm">
-      <CardContent className="space-y-8 p-6 lg:p-8">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div className="space-y-2">
-            <div className="flex items-center gap-3 text-primary">
-              <Bot className="h-6 w-6" />
-              <p className="text-xs font-semibold uppercase tracking-[0.24em]">
-                AI Mock Interview
-              </p>
+    <div className="space-y-6">
+      {/* ===================================================================== */}
+      {/* 1. STUDIO SESSION BUILDER (Clean when configuring, compact once active) */}
+      {/* ===================================================================== */}
+      <Card className="rounded-xl border border-border/75 bg-card shadow-sm">
+        <CardHeader className="flex flex-col gap-3 border-b border-border/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
+              <Bot className="h-5 w-5" />
             </div>
-            <h2 className="text-2xl font-semibold text-foreground">
-              Practice for a real role
-            </h2>
-            <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
-              Generate personalized questions, answer them in writing, and get
-              focused feedback on strengths, gaps, and next practice steps.
-            </p>
-          </div>
-
-          {session ? (
-            <div className="rounded-2xl border border-primary/20 bg-primary/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-primary">
-              {statusText[session.status]}
-            </div>
-          ) : null}
-        </div>
-
-        <div className="grid gap-4 rounded-2xl border border-border bg-card/70 p-4 lg:grid-cols-[1.4fr_0.8fr_0.5fr_auto]">
-          <div className="space-y-2">
-            <label className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              Target role
-            </label>
-            <Input
-              value={roleTarget}
-              onChange={(event) => setRoleTarget(event.target.value)}
-              placeholder="Data Analyst, React Developer..."
-            />
-          </div>
-
-          <div className="space-y-2">
-            <label className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              Level
-            </label>
-            <select
-              value={level}
-              onChange={(event) => setLevel(event.target.value)}
-              className="flex h-12 w-full rounded-xl border border-border/60 bg-muted/40 px-4 text-sm text-foreground outline-none transition-all focus:border-primary/50 focus:ring-2 focus:ring-primary/20"
-            >
-              {levelOptions.map((option) => (
-                <option key={option} value={option} className="bg-card">
-                  {option}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="space-y-2">
-            <label className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-              Questions
-            </label>
-            <Input
-              type="number"
-              min={1}
-              max={12}
-              value={questionCount}
-              onChange={(event) =>
-                setQuestionCount(
-                  Math.min(12, Math.max(1, Number(event.target.value) || 1)),
-                )
-              }
-            />
-          </div>
-
-          <div className="flex flex-col justify-end gap-3 sm:flex-row lg:flex-col xl:flex-row">
-            <Button
-              onClick={() => startMutation.mutate(undefined)}
-              disabled={
-                roleTarget.trim().length < 2 ||
-                startMutation.isPending ||
-                (scheduleMode === "slot" && !selectedSlot)
-              }
-              loading={startMutation.isPending}
-              className={cn(
-                "h-14 w-full px-5 text-sm font-semibold shadow-lg shadow-primary/20 transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 lg:h-12 lg:w-auto",
-                scheduleMode === "now" &&
-                  "bg-accent text-accent-foreground shadow-elevation/5 hover:bg-accent/90",
-              )}
-            >
-              <Play className="h-4 w-4" />
-              {scheduleMode === "slot" ? "Schedule" : "Start Now"}
-            </Button>
-            {session ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                onClick={startNewInterview}
-                aria-label="Start a fresh interview"
-              >
-                <RefreshCcw className="h-4 w-4" />
-              </Button>
-            ) : null}
-          </div>
-        </div>
-
-        <div className="space-y-4 rounded-2xl border border-border bg-card/70 p-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                Available Interview Slots
+              <div className="flex items-center gap-2">
+                <h2 className="mb-0 text-base font-semibold text-foreground">
+                  {session ? session.title : "Configure Mock Interview"}
+                </h2>
+                {session && (
+                  <span className="rounded-full border border-primary/25 bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
+                    {statusText[session.status]}
+                  </span>
+                )}
+              </div>
+              <p className="mb-0 text-xs text-muted-foreground">
+                Role-tailored technical & behavioral prompts with line-by-line AI evaluation.
               </p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Practice right away or reserve a slot matched to this role and
-                level.
-              </p>
-            </div>
-            <div className="flex w-full rounded-2xl border border-border/60 bg-muted/35 p-1 sm:w-auto">
-              {[
-                { value: "now", label: "Start now" },
-                { value: "slot", label: "Schedule" },
-              ].map((option) => (
-                <button
-                  key={option.value}
-                  onClick={() => handleScheduleModeChange(option.value as ScheduleMode)}
-                    className={cn(
-                    "flex-1 rounded-xl px-4 py-2 text-xs font-semibold transition-all duration-200 active:scale-[0.98] sm:flex-none",
-                    scheduleMode === option.value
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {option.label}
-                </button>
-              ))}
             </div>
           </div>
 
-          {scheduleMode === "slot" ? (
-            <div className="space-y-3">
-              {slotsQuery.isLoading ? (
-                <CardGridLoading count={5} />
-              ) : slotsQuery.isError ? (
-                <div className="flex flex-col gap-3 rounded-2xl border border-destructive/20 bg-destructive/10 p-4 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-                  <span>
-                    Could not load interview slots. Please retry, or use Start Now
-                    for immediate practice.
-                  </span>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="w-full rounded-2xl sm:w-auto"
-                    onClick={() => slotsQuery.refetch()}
-                  >
-                    Retry slots
-                  </Button>
+          {session && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={startNewInterview}
+              className="h-8 self-start rounded-lg px-3 text-xs sm:self-auto"
+            >
+              <RefreshCcw className="mr-1.5 h-3.5 w-3.5" />
+              New Session
+            </Button>
+          )}
+        </CardHeader>
+
+        {/* Show Setup Form prominently when no session is loaded */}
+        {!session && (
+          <CardContent className="space-y-5 p-5">
+            <div className="grid gap-4 lg:grid-cols-12">
+              {/* Target Role */}
+              <div className="space-y-1.5 lg:col-span-5">
+                <label
+                  htmlFor="interview-role-input"
+                  className="block text-xs font-semibold text-foreground"
+                >
+                  Target Role
+                </label>
+                <Input
+                  id="interview-role-input"
+                  value={roleTarget}
+                  onChange={(e) => setRoleTarget(e.target.value)}
+                  placeholder="e.g. Frontend Developer, Data Analyst"
+                  className="h-10 bg-background text-sm"
+                />
+              </div>
+
+              {/* Experience Level Chips */}
+              <div className="space-y-1.5 lg:col-span-4">
+                <span className="block text-xs font-semibold text-foreground">
+                  Experience Level
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {levelOptions.map((opt) => {
+                    const active = level === opt;
+                    return (
+                      <button
+                        key={opt}
+                        type="button"
+                        onClick={() => setLevel(opt)}
+                        className={cn(
+                          "h-10 rounded-lg border px-3 text-xs font-medium transition-colors",
+                          active
+                            ? "border-primary/35 bg-primary/10 text-primary"
+                            : "border-border/70 bg-muted/40 text-muted-foreground hover:text-foreground",
+                        )}
+                      >
+                        {opt}
+                      </button>
+                    );
+                  })}
                 </div>
-              ) : availableSlots.length ? (
-                <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
-                  {availableSlots.map((slot: InterviewSlot) => (
+              </div>
+
+              {/* Question Count Pills */}
+              <div className="space-y-1.5 lg:col-span-3">
+                <span className="block text-xs font-semibold text-foreground">Questions</span>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {questionCountOptions.map((count) => {
+                    const active = questionCount === count;
+                    return (
+                      <button
+                        key={count}
+                        type="button"
+                        onClick={() => setQuestionCount(count)}
+                        className={cn(
+                          "h-10 rounded-lg border text-xs font-semibold tabular-nums transition-colors",
+                          active
+                            ? "border-primary/35 bg-primary/10 text-primary"
+                            : "border-border/70 bg-muted/40 text-muted-foreground hover:text-foreground",
+                        )}
+                      >
+                        {count}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* Session Timing Bar */}
+            <div className="space-y-4 border-t border-border/60 pt-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="inline-flex w-fit rounded-xl border border-border/70 bg-muted/40 p-1">
+                  {[
+                    { value: "now", label: "Practice Now" },
+                    { value: "slot", label: "Book Time Slot" },
+                  ].map((option) => (
                     <button
-                      key={slot.startsAt}
-                      onClick={() => handleSlotClick(slot)}
+                      key={option.value}
+                      type="button"
+                      onClick={() => handleScheduleModeChange(option.value as ScheduleMode)}
                       className={cn(
-                        "min-h-20 rounded-2xl border p-3 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-elevation/10 active:translate-y-0 active:scale-[0.99]",
-                        selectedSlot === slot.startsAt
-                          ? "border-primary bg-primary/15 text-foreground"
-                          : "border-border/60 bg-muted/40 text-muted-foreground hover:border-primary/30 hover:text-foreground",
+                        "rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors",
+                        scheduleMode === option.value
+                          ? "bg-primary text-primary-foreground shadow-sm"
+                          : "text-muted-foreground hover:text-foreground",
                       )}
                     >
-                      <Clock3 className="mb-2 h-4 w-4 text-primary" />
-                      <span className="block text-xs font-semibold leading-5">
-                        {formatSlotLabel(slot.startsAt)}
-                      </span>
+                      {option.label}
                     </button>
                   ))}
                 </div>
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  No open interview slots are available this week.
-                </p>
-              )}
-              {selectedSlotLabel ? (
-                <div className="flex flex-col gap-2 rounded-2xl border border-primary/20 bg-primary/10 p-4 text-sm text-foreground sm:flex-row sm:items-center sm:justify-between">
-                  <span>
-                    Selected slot:{" "}
-                    <strong className="font-semibold">{selectedSlotLabel}</strong>
-                  </span>
-                  <button
+
+                {scheduleMode === "now" && (
+                  <Button
                     type="button"
-                    onClick={() => setSelectedSlot(null)}
-                    className="text-left text-xs font-semibold uppercase tracking-[0.16em] text-primary sm:text-right"
+                    disabled={roleTarget.trim().length < 2 || startMutation.isPending}
+                    loading={startMutation.isPending}
+                    onClick={() => startMutation.mutate(undefined)}
+                    className="h-10 rounded-lg px-5 text-xs font-semibold shadow-sm shadow-primary/25"
                   >
-                    Change
-                  </button>
-                </div>
-              ) : null}
-            </div>
-          ) : null}
-        </div>
-
-        {activeQuery.error ? (
-          <Alert variant="destructive">
-            <AlertCircle className="h-5 w-5" />
-            <AlertTitle>Interview Error</AlertTitle>
-            <AlertDescription>{formatError(activeQuery.error)}</AlertDescription>
-          </Alert>
-        ) : null}
-
-        {isGeneratingQuestions ? (
-          <TableLoading rows={3} columns={1} />
-        ) : null}
-
-        {questions.length > 0 ? (
-          <div className="space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 className="text-xl font-semibold text-foreground">
-                  {session?.title}
-                </h3>
-                <p className="text-sm text-muted-foreground">
-                  {isScheduledForFuture
-                    ? "Your questions are ready, but hidden until the scheduled start time."
-                    : "Answer each question with a specific example and measurable outcome where possible."}
-                </p>
-              </div>
-              {isWaitingForFeedback ? (
-                <div className="flex items-center gap-2 text-sm text-primary font-semibold">
-                  {submitMutation.isPending
-                    ? "Submitting answers..."
-                    : "Generating feedback..."}
-                </div>
-              ) : null}
-            </div>
-
-            {scheduledAtLabel ? (
-              <div
-                className={cn(
-                  "flex items-center gap-3 rounded-2xl border p-4 text-sm",
-                  isScheduledForFuture
-                    ? "border-primary/20 bg-primary/10 text-foreground"
-                    : "border-accent/20 bg-accent/10 text-accent",
+                    <Play className="mr-1.5 h-3.5 w-3.5" />
+                    Start Mock Interview
+                  </Button>
                 )}
-              >
-                <CalendarClock className="h-5 w-5 shrink-0 text-primary" />
-                <span>
-                  {isScheduledForFuture
-                    ? `Scheduled for ${scheduledAtLabel}. Questions are prepared early; answering unlocks at the scheduled time.`
-                    : `Scheduled slot reached: ${scheduledAtLabel}. You can take the practice now.`}
+              </div>
+
+              {scheduleMode === "slot" && (
+                <div className="space-y-3">
+                  {slotsQuery.isLoading ? (
+                    <CardGridLoading count={4} />
+                  ) : slotsQuery.isError ? (
+                    <div className="flex flex-col gap-3 rounded-xl border border-destructive/25 bg-destructive/10 p-4 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+                      <span>
+                        Could not load interview slots. Retry or switch to Practice Now.
+                      </span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-8 rounded-lg text-xs"
+                        onClick={() => void slotsQuery.refetch()}
+                      >
+                        Retry Slots
+                      </Button>
+                    </div>
+                  ) : availableSlots.length > 0 ? (
+                    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+                      {availableSlots.map((slot) => (
+                        <button
+                          key={slot.startsAt}
+                          type="button"
+                          onClick={() => handleSlotClick(slot)}
+                          className={cn(
+                            "rounded-xl border p-3 text-left transition-colors",
+                            selectedSlot === slot.startsAt
+                              ? "border-primary bg-primary/10 text-primary"
+                              : "border-border/70 bg-muted/30 text-muted-foreground hover:border-primary/40 hover:text-foreground",
+                          )}
+                        >
+                          <Clock3 className="mb-1.5 h-3.5 w-3.5 text-primary" />
+                          <span className="block text-xs font-semibold leading-snug">
+                            {formatSlotLabel(slot.startsAt)}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="mb-0 text-xs text-muted-foreground">
+                      No open interview slots available this week. Use Practice Now to start
+                      immediately.
+                    </p>
+                  )}
+
+                  {selectedSlotLabel && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/25 bg-primary/10 px-4 py-2.5 text-xs">
+                      <span className="text-foreground">
+                        Selected slot: <strong className="font-semibold">{selectedSlotLabel}</strong>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedSlot(null)}
+                        className="font-semibold text-primary hover:underline"
+                      >
+                        Change
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </CardContent>
+        )}
+      </Card>
+
+      {/* ===================================================================== */}
+      {/* 2. ERROR / LOADING STATES                                             */}
+      {/* ===================================================================== */}
+      {activeQuery.error && (
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Interview Error</AlertTitle>
+          <AlertDescription>{formatError(activeQuery.error)}</AlertDescription>
+        </Alert>
+      )}
+
+      {isGeneratingQuestions && (
+        <Card className="rounded-xl border border-primary/25 bg-primary/[0.05] shadow-sm">
+          <CardContent className="flex flex-col items-center justify-center gap-3 p-10 text-center">
+            <Loader2 className="h-6 w-6 animate-spin text-primary" />
+            <p className="mb-0 text-sm font-semibold text-foreground">
+              Preparing tailored questions for {roleTarget}...
+            </p>
+            <p className="mb-0 text-xs text-muted-foreground">
+              Generating {questionCount} role-specific prompts calibrated to {level} level.
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* ===================================================================== */}
+      {/* 3. LOCKED FUTURE BOOKING                                              */}
+      {/* ===================================================================== */}
+      {questions.length > 0 && isScheduledForFuture && (
+        <Card className="rounded-xl border border-primary/25 bg-primary/[0.06] shadow-sm">
+          <CardContent className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-primary/25 bg-primary/15 text-primary">
+              <LockKeyhole className="h-5 w-5" />
+            </div>
+            <div className="space-y-1">
+              <p className="mb-0 text-sm font-semibold text-foreground">
+                Interview locked until {scheduledAtLabel}
+              </p>
+              <p className="mb-0 text-xs leading-relaxed text-muted-foreground">
+                Career Pilot AI has prepared {questions.length} tailored questions in advance.
+                Answer editors will unlock automatically at your scheduled slot time.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* ===================================================================== */}
+      {/* 4. ACTIVE PRACTICE WORKSPACE (Step Focus Mode OR All Questions)       */}
+      {/* ===================================================================== */}
+      {questions.length > 0 && !isScheduledForFuture && !feedback && (
+        <Card className="rounded-xl border border-border/75 bg-card shadow-sm">
+          <CardHeader className="space-y-3 border-b border-border/70 px-5 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold text-foreground tabular-nums">
+                  {answeredCount} of {questions.length} answered
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  · Min 5 characters per answer
                 </span>
               </div>
-            ) : null}
 
-            {isWaitingForFeedback ? (
-              <TableLoading rows={3} columns={1} />
-            ) : null}
-
-            {isScheduledForFuture ? (
-              <div className="rounded-3xl border border-primary/20 bg-primary/10 p-6">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-primary/20 bg-primary/15 text-primary">
-                    <LockKeyhole className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <p className="text-base font-semibold text-foreground">
-                      Questions are locked until your scheduled time
-                    </p>
-                    <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                      CareerAI prepared {questions.length} questions early so
-                      your interview can start on time. The prompts and answer
-                      boxes will appear automatically when the slot begins.
-                    </p>
-                  </div>
-                </div>
+              {/* View Toggle: Step Focus vs All */}
+              <div className="inline-flex rounded-lg border border-border/70 bg-muted/40 p-0.5 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setPracticeLayout("step")}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition-colors",
+                    practiceLayout === "step"
+                      ? "bg-card text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <Layers className="h-3.5 w-3.5" />
+                  Focused Step
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPracticeLayout("all")}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition-colors",
+                    practiceLayout === "all"
+                      ? "bg-card text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <ListChecks className="h-3.5 w-3.5" />
+                  All Questions
+                </button>
               </div>
-            ) : (
-              <div className="space-y-4">
-                {questions.map((question: InterviewQuestion, index) => (
-                  <div
-                    key={question.questionId}
-                    className="rounded-2xl border border-border bg-card/70 p-5"
-                  >
-                    <div className="mb-4 flex items-start gap-3">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-sm font-semibold text-primary">
-                        {index + 1}
-                      </span>
-                      <p className="text-sm font-medium leading-6 text-foreground">
-                        {question.prompt}
-                      </p>
-                    </div>
-                    <textarea
-                      value={answers[question.questionId] ?? ""}
-                      onChange={(event) =>
-                        setAnswers((current) => ({
-                          ...current,
-                          [question.questionId]: event.target.value,
-                        }))
-                      }
-                      disabled={
-                        session?.status === "COMPLETED" ||
-                        isWaitingForFeedback ||
-                        !canPracticeNow
-                      }
-                      placeholder="Write your answer with context, action, and impact..."
-                      className="min-h-28 w-full resize-y rounded-2xl border border-border/60 bg-muted/40 px-4 py-3 text-sm leading-6 text-foreground outline-none transition-all placeholder:text-foreground/30 focus:border-primary/50 focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60"
-                    />
-                  </div>
-                ))}
+            </div>
+
+            {/* Answer Progress Bar */}
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-primary/15">
+              <div
+                className="h-full rounded-full bg-primary transition-all duration-300"
+                style={{
+                  width: `${Math.round((answeredCount / Math.max(1, questions.length)) * 100)}%`,
+                }}
+              />
+            </div>
+
+            {/* Step Selector Pills (shown in Focused Step mode) */}
+            {practiceLayout === "step" && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                {questions.map((q, idx) => {
+                  const isDone = (answers[q.questionId] ?? "").trim().length >= 5;
+                  const isCurrent = idx === currentQuestionIndex;
+                  return (
+                    <button
+                      key={q.questionId}
+                      type="button"
+                      onClick={() => setCurrentQuestionIndex(idx)}
+                      className={cn(
+                        "inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold tabular-nums transition-colors",
+                        isCurrent
+                          ? "border-primary bg-primary text-primary-foreground shadow-xs"
+                          : isDone
+                            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                            : "border-border/70 bg-muted/40 text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      {isDone && !isCurrent && <Check className="h-3 w-3" />}
+                      Q{idx + 1}
+                    </button>
+                  );
+                })}
               </div>
             )}
+          </CardHeader>
 
-            {!isScheduledForFuture && feedback ? (
-              <div className="space-y-5 rounded-3xl border border-primary/20 bg-primary/10 p-5 shadow-xl shadow-elevation/10">
-                <div className="grid gap-5 lg:grid-cols-[1fr_180px]">
-                  <div>
-                    <div className="mb-4 flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary/15 text-primary">
-                        <CheckCircle2 className="h-5 w-5" />
-                      </div>
-                      <div>
-                        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
-                          AI Feedback
-                        </p>
-                        <h3 className="text-xl font-semibold text-foreground">
-                          Practice review complete
-                        </h3>
-                      </div>
-                    </div>
-                    <p className="text-sm leading-7 text-foreground/85">
-                      {feedback.summary}
-                    </p>
-                  </div>
-                  <div className="rounded-3xl border border-border/60 bg-muted/40 p-5">
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="text-sm font-semibold text-muted-foreground">
-                        Score
-                      </span>
-                      <BarChart3 className="h-5 w-5 text-primary" />
-                    </div>
-                    <div className="mt-4 text-4xl font-semibold text-foreground">
-                      {Math.round(feedback.score ?? session?.score ?? 0)}
-                    </div>
-                    <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted/60">
-                      <div
-                        className="h-full rounded-full bg-primary"
-                        style={{
-                          width: `${Math.max(
-                            0,
-                            Math.min(feedback.score ?? session?.score ?? 0, 100),
-                          )}%`,
-                        }}
-                      />
-                    </div>
+          <CardContent className="p-5 sm:p-6">
+            {isWaitingForFeedback ? (
+              <div className="space-y-4 py-8 text-center">
+                <Loader2 className="mx-auto h-7 w-7 animate-spin text-primary" />
+                <div>
+                  <p className="mb-0 text-sm font-semibold text-foreground">
+                    {submitMutation.isPending
+                      ? "Submitting your responses..."
+                      : "Evaluating answers & building your coaching report..."}
+                  </p>
+                  <p className="mb-0 mt-1 text-xs text-muted-foreground">
+                    Scoring depth, clarity, and generating model stronger answers.
+                  </p>
+                </div>
+                <TableLoading rows={2} columns={1} />
+              </div>
+            ) : practiceLayout === "step" && activeQuestion ? (
+              <div className="space-y-5">
+                <div className="space-y-2">
+                  <span className="inline-flex rounded-md border border-primary/20 bg-primary/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-primary">
+                    Question {currentQuestionIndex + 1} of {questions.length}
+                  </span>
+                  <h3 className="mb-0 text-base font-semibold leading-relaxed text-foreground sm:text-lg">
+                    {activeQuestion.prompt}
+                  </h3>
+                </div>
+
+                <div className="space-y-2">
+                  <textarea
+                    value={answers[activeQuestion.questionId] ?? ""}
+                    onChange={(e) =>
+                      setAnswers((curr) => ({
+                        ...curr,
+                        [activeQuestion.questionId]: e.target.value,
+                      }))
+                    }
+                    disabled={session?.status === "COMPLETED" || !canPracticeNow}
+                    placeholder="Structure your answer using Context → Action → Measurable Outcome (STAR)..."
+                    className="min-h-44 w-full resize-y rounded-xl border border-input bg-background px-4 py-3 text-sm leading-relaxed text-foreground outline-none transition placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                  />
+                  <div className="flex items-center justify-between text-xs text-muted-foreground">
+                    <span>Tip: Include concrete metrics, trade-offs, and your direct ownership.</span>
+                    <span className="tabular-nums">
+                      {(answers[activeQuestion.questionId] ?? "").trim().length} chars
+                    </span>
                   </div>
                 </div>
 
-                <div className="grid gap-4 lg:grid-cols-3">
-                  <FeedbackList title="Strengths" items={feedback.strengths ?? []} />
-                  <FeedbackList title="Gaps" items={feedback.weaknesses ?? []} />
-                  <FeedbackList title="Next Actions" items={feedback.suggestions ?? []} />
-                </div>
-
-                <div className="space-y-3">
-                  <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                    <div className="flex items-center gap-2">
-                      <Lightbulb className="h-5 w-5 text-primary" />
-                      <h4 className="text-base font-semibold text-foreground">
-                        Per-question mentoring
-                      </h4>
-                    </div>
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                      <div className="flex rounded-2xl border border-border/60 bg-muted/35 p-1">
-                        {feedbackFocusOptions.map((option) => (
-                          <button
-                            key={option.value}
-                            onClick={() => setFeedbackFocus(option.value)}
-                            className={cn(
-                              "rounded-xl px-3 py-2 text-xs font-semibold transition-colors",
-                              feedbackFocus === option.value
-                                ? "bg-primary text-primary-foreground"
-                                : "text-muted-foreground hover:text-foreground",
-                            )}
-                          >
-                            {option.label}
-                          </button>
-                        ))}
-                      </div>
-                      <select
-                        value={feedbackSort}
-                        onChange={(event) =>
-                          setFeedbackSort(event.target.value as FeedbackSort)
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-4">
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={currentQuestionIndex === 0}
+                      onClick={() => setCurrentQuestionIndex((i) => Math.max(0, i - 1))}
+                      className="h-9 rounded-lg px-3.5 text-xs"
+                    >
+                      <ArrowLeft className="mr-1.5 h-3.5 w-3.5" />
+                      Previous
+                    </Button>
+                    {currentQuestionIndex < questions.length - 1 && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          setCurrentQuestionIndex((i) => Math.min(questions.length - 1, i + 1))
                         }
-                        className="h-10 rounded-2xl border border-border/60 bg-muted/35 px-3 text-xs font-semibold text-foreground outline-none focus:border-primary/40"
+                        className="h-9 rounded-lg px-3.5 text-xs"
                       >
-                        {feedbackSortOptions.map((option) => (
-                          <option
-                            key={option.value}
-                            value={option.value}
-                            className="bg-card"
-                          >
-                            {option.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-                  <div className="grid gap-4">
-                    {visibleQuestionFeedback.length ? (
-                      visibleQuestionFeedback.map((item) => (
-                        <QuestionFeedbackCard
-                          key={item.question.questionId}
-                          index={item.index}
-                          question={item.question}
-                          feedback={item.feedback}
-                          focus={feedbackFocus}
-                        />
-                      ))
-                    ) : (
-                      <div className="rounded-2xl border border-border/60 bg-muted/35 p-4 text-sm text-muted-foreground">
-                        No feedback matched this filter.
-                      </div>
+                        Next Question
+                        <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                      </Button>
                     )}
                   </div>
-                </div>
 
-                <div className="grid gap-3 rounded-2xl border border-border/60 bg-muted/40 p-4 sm:grid-cols-[1fr_auto] sm:items-center">
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">
-                      Next: Continue the conversation
-                    </p>
-                    <p className="text-sm leading-6 text-muted-foreground">
-                      Ask the career assistant to turn this feedback into a
-                      short practice plan.
-                    </p>
-                  </div>
-                  <Button asChild variant="outline" className="w-full sm:w-auto">
-                    <Link href={getWorkspaceHref(workspaceBase, "chat")}>
-                      <MessageSquare className="h-4 w-4" />
-                      Open AI Assistant
-                      <ArrowRight className="h-4 w-4" />
-                    </Link>
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={
+                      !allAnswersReady ||
+                      !canPracticeNow ||
+                      submitMutation.isPending ||
+                      feedbackQueued
+                    }
+                    loading={submitMutation.isPending}
+                    onClick={() => submitMutation.mutate()}
+                    className="h-9 rounded-lg px-5 text-xs font-semibold shadow-sm shadow-primary/25"
+                  >
+                    <Send className="mr-1.5 h-3.5 w-3.5" />
+                    Submit All Answers
                   </Button>
                 </div>
               </div>
-            ) : !isScheduledForFuture ? (
-              <Button
-                onClick={() => submitMutation.mutate()}
-                disabled={
-                  !allAnswersReady ||
-                  !canPracticeNow ||
-                  submitMutation.isPending ||
-                  feedbackQueued ||
-                  session?.status === "COMPLETED"
-                }
-                loading={submitMutation.isPending}
-                className={cn("w-full sm:w-auto", !allAnswersReady && "opacity-60")}
-              >
-                <Send className="h-4 w-4" />
-                {submitMutation.isPending ? "Submitting" : "Submit Answers"}
-              </Button>
-            ) : null}
-          </div>
-        ) : null}
-      </CardContent>
+            ) : (
+              <div className="space-y-6">
+                <div className="divide-y divide-border/70">
+                  {questions.map((question, idx) => (
+                    <div key={question.questionId} className="space-y-3 py-5 first:pt-0 last:pb-0">
+                      <div className="flex items-start gap-3">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-xs font-semibold text-primary tabular-nums">
+                          {idx + 1}
+                        </span>
+                        <p className="mb-0 text-sm font-medium leading-relaxed text-foreground">
+                          {question.prompt}
+                        </p>
+                      </div>
+                      <textarea
+                        value={answers[question.questionId] ?? ""}
+                        onChange={(e) =>
+                          setAnswers((curr) => ({
+                            ...curr,
+                            [question.questionId]: e.target.value,
+                          }))
+                        }
+                        disabled={session?.status === "COMPLETED" || !canPracticeNow}
+                        placeholder="Write your answer with context, action, and measurable outcome..."
+                        className="min-h-28 w-full resize-y rounded-xl border border-input bg-background px-4 py-3 text-sm leading-relaxed text-foreground outline-none transition placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                      />
+                    </div>
+                  ))}
+                </div>
 
-      {pendingSlot ? (
+                <div className="flex justify-end border-t border-border/60 pt-4">
+                  <Button
+                    type="button"
+                    disabled={
+                      !allAnswersReady ||
+                      !canPracticeNow ||
+                      submitMutation.isPending ||
+                      feedbackQueued
+                    }
+                    loading={submitMutation.isPending}
+                    onClick={() => submitMutation.mutate()}
+                    className="h-10 rounded-lg px-6 text-xs font-semibold shadow-sm shadow-primary/25"
+                  >
+                    <Send className="mr-1.5 h-3.5 w-3.5" />
+                    Submit All Answers
+                  </Button>
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* ===================================================================== */}
+      {/* 5. COMPLETED SESSION AI EVALUATION REPORT                             */}
+      {/* ===================================================================== */}
+      {questions.length > 0 && !isScheduledForFuture && feedback && (
+        <div className="space-y-6">
+          {/* Executive Score Banner */}
+          <Card className="rounded-xl border border-border/75 bg-card shadow-sm">
+            <CardContent className="grid gap-6 p-5 sm:p-6 lg:grid-cols-[1fr_240px] lg:items-center">
+              <div className="space-y-2.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    Evaluation Complete
+                  </span>
+                  {session?.performance?.grade && (
+                    <span className="rounded-full border border-primary/25 bg-primary/10 px-2.5 py-0.5 text-xs font-semibold capitalize text-primary">
+                      {session.performance.grade}
+                    </span>
+                  )}
+                </div>
+
+                <h3 className="mb-0 text-xl font-bold tracking-tight text-foreground">
+                  Interview Performance Summary
+                </h3>
+                <p className="mb-0 text-sm leading-relaxed text-muted-foreground">
+                  {feedback.summary}
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-border/70 bg-muted/25 p-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-muted-foreground">Overall Score</span>
+                  <Award className="h-4 w-4 text-primary" />
+                </div>
+                <div className="mt-2 flex items-baseline gap-1">
+                  <span className="text-3xl font-bold tracking-tight text-foreground tabular-nums">
+                    {overallScore}
+                  </span>
+                  <span className="text-xs font-medium text-muted-foreground">/ 100</span>
+                </div>
+                <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-primary/15">
+                  <div
+                    className="h-full rounded-full bg-primary transition-all duration-500"
+                    style={{ width: `${Math.max(0, Math.min(overallScore, 100))}%` }}
+                  />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Flat 3-Column Strengths / Gaps / Next Actions Strip */}
+          <Card className="rounded-xl border border-border/75 bg-card shadow-sm">
+            <div className="grid divide-y divide-border/70 lg:grid-cols-3 lg:divide-x lg:divide-y-0">
+              <div className="space-y-3 p-5">
+                <p className="mb-0 text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                  Key Strengths
+                </p>
+                <ul className="space-y-2">
+                  {(feedback.strengths?.length
+                    ? feedback.strengths
+                    : ["Clear communication baseline established."]
+                  ).map((item) => (
+                    <li
+                      key={item}
+                      className="flex items-start gap-2 text-xs leading-relaxed text-foreground/90"
+                    >
+                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="space-y-3 p-5">
+                <p className="mb-0 text-xs font-semibold uppercase tracking-wider text-rose-700 dark:text-rose-300">
+                  Identified Gaps
+                </p>
+                <ul className="space-y-2">
+                  {(feedback.weaknesses?.length
+                    ? feedback.weaknesses
+                    : ["No critical gaps flagged in this session."]
+                  ).map((item) => (
+                    <li
+                      key={item}
+                      className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground"
+                    >
+                      <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-500" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="space-y-3 p-5">
+                <p className="mb-0 text-xs font-semibold uppercase tracking-wider text-primary">
+                  Recommended Next Actions
+                </p>
+                <ul className="space-y-2">
+                  {(feedback.suggestions?.length
+                    ? feedback.suggestions
+                    : ["Revisit model answers below and practice again."]
+                  ).map((item) => (
+                    <li
+                      key={item}
+                      className="flex items-start gap-2 text-xs leading-relaxed text-foreground/90"
+                    >
+                      <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </Card>
+
+          {/* Per-Question Coaching Breakdown */}
+          <Card className="rounded-xl border border-border/75 bg-card shadow-sm">
+            <CardHeader className="flex flex-col gap-3 border-b border-border/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-2">
+                <Lightbulb className="h-4 w-4 text-primary" />
+                <h4 className="mb-0 text-base font-semibold text-foreground">
+                  Question-by-Question Coaching
+                </h4>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex rounded-lg border border-border/70 bg-muted/40 p-0.5 text-xs">
+                  {feedbackFocusOptions.map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setFeedbackFocus(opt.value)}
+                      className={cn(
+                        "rounded-md px-2.5 py-1 font-medium transition-colors",
+                        feedbackFocus === opt.value
+                          ? "bg-card text-foreground shadow-xs"
+                          : "text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+
+                <select
+                  value={feedbackSort}
+                  onChange={(e) => setFeedbackSort(e.target.value as FeedbackSort)}
+                  className="h-8 rounded-lg border border-border/70 bg-background px-2.5 text-xs font-medium text-foreground outline-none focus:ring-2 focus:ring-ring"
+                  aria-label="Sort feedback questions"
+                >
+                  {feedbackSortOptions.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </CardHeader>
+
+            <CardContent className="divide-y divide-border/70 p-0">
+              {visibleQuestionFeedback.length === 0 ? (
+                <div className="px-5 py-10 text-center text-xs text-muted-foreground">
+                  No question feedback matches this filter.
+                </div>
+              ) : (
+                visibleQuestionFeedback.map((item) => (
+                  <div key={item.question.questionId} className="space-y-4 p-5">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-primary">
+                          Question {item.index + 1}
+                        </span>
+                        <p className="mb-0 mt-1 text-sm font-semibold text-foreground">
+                          {item.question.prompt}
+                        </p>
+                      </div>
+                      <span className="shrink-0 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary tabular-nums">
+                        {Math.round(item.feedback?.score ?? 0)} / 100
+                      </span>
+                    </div>
+
+                    <div className="grid gap-4 lg:grid-cols-3">
+                      {feedbackFocus !== "weaknesses" && (
+                        <div className="space-y-1.5">
+                          <p className="mb-0 text-xs font-semibold text-foreground">
+                            What Worked
+                          </p>
+                          <ul className="space-y-1 text-xs leading-relaxed text-muted-foreground">
+                            {(item.feedback?.whatWorked?.length
+                              ? item.feedback.whatWorked
+                              : ["Clear baseline attempt."]
+                            ).map((point) => (
+                              <li key={point}>• {point}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      {feedbackFocus !== "strengths" && (
+                        <div className="space-y-1.5">
+                          <p className="mb-0 text-xs font-semibold text-foreground">
+                            How to Improve
+                          </p>
+                          <ul className="space-y-1 text-xs leading-relaxed text-muted-foreground">
+                            {(item.feedback?.improve?.length
+                              ? item.feedback.improve
+                              : ["Add measurable impact metrics."]
+                            ).map((point) => (
+                              <li key={point}>• {point}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      <div
+                        className={cn(
+                          "rounded-lg border border-primary/20 bg-primary/[0.06] p-3.5",
+                          feedbackFocus !== "all" && "lg:col-span-2",
+                        )}
+                      >
+                        <p className="mb-1 text-xs font-semibold text-primary">
+                          Model Stronger Answer
+                        </p>
+                        <p className="mb-0 text-xs leading-relaxed text-foreground/90">
+                          {item.feedback?.strongerAnswer ??
+                            "Structure your response around context, concrete action taken, and measurable outcome."}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Clean Next-Step Action Bar */}
+          <div className="flex flex-col gap-3 rounded-xl border border-border/75 bg-card p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="mb-0 text-sm font-semibold text-foreground">
+                Ready for your next step?
+              </p>
+              <p className="mb-0 mt-0.5 text-xs text-muted-foreground">
+                Start another mock interview or update your Skill Matrix & Roadmap from these
+                results.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-9 rounded-lg px-3.5 text-xs"
+                asChild
+              >
+                <Link href={getWorkspaceHref(workspaceBase, "roadmap")}>
+                  <Route className="mr-1.5 h-3.5 w-3.5 text-primary" />
+                  View Roadmap
+                </Link>
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                onClick={startNewInterview}
+                className="h-9 rounded-lg px-4 text-xs font-semibold shadow-sm shadow-primary/20"
+              >
+                <RefreshCcw className="mr-1.5 h-3.5 w-3.5" />
+                New Practice Session
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===================================================================== */}
+      {/* 6. SLOT BOOKING CONFIRMATION MODAL                                    */}
+      {/* ===================================================================== */}
+      {pendingSlot && (
         <div
           className="fixed inset-0 z-50 flex items-end justify-center bg-background/80 p-4 backdrop-blur-sm sm:items-center"
           role="dialog"
@@ -981,64 +1291,56 @@ export function InterviewSimulationCard({
           onClick={() => setPendingSlot(null)}
         >
           <div
-            className="w-full max-w-md rounded-3xl border border-border bg-card p-6 shadow-2xl shadow-elevation/20"
-            onClick={(event) => event.stopPropagation()}
+            className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
           >
-            <div className="mb-5 flex items-start gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/15 text-primary">
+            <div className="mb-4 flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary">
                 <CalendarClock className="h-5 w-5" />
               </div>
               <div>
                 <h3
                   id="slot-confirmation-title"
-                  className="text-lg font-semibold text-foreground"
+                  className="mb-0 text-base font-semibold text-foreground"
                 >
-                  Confirm interview slot
+                  Confirm Interview Slot
                 </h3>
-                <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                  Review the role, level, and local time before reserving this
-                  mock interview.
+                <p className="mb-0 mt-1 text-xs leading-relaxed text-muted-foreground">
+                  Review your role, level, and local start time before booking.
                 </p>
               </div>
             </div>
-            <div className="space-y-3 rounded-2xl border border-border/60 bg-muted/40 p-4">
+
+            <div className="space-y-3 rounded-xl border border-border/70 bg-muted/25 p-4 text-xs">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                  Slot
-                </p>
-                <p className="mt-1 text-sm font-semibold text-foreground">
+                <span className="text-muted-foreground">Scheduled Time</span>
+                <p className="mb-0 mt-0.5 text-sm font-semibold text-foreground">
                   {pendingSlotDate}
                 </p>
-                <p className="mt-1 text-sm text-foreground/80">
-                  {pendingSlotStart} - {pendingSlotEnd}
+                <p className="mb-0 mt-0.5 text-foreground/85">
+                  {pendingSlotStart} – {pendingSlotEnd}
                 </p>
               </div>
-              <div className="grid gap-3 text-sm sm:grid-cols-2">
-                <div className="rounded-xl bg-muted/40 p-3">
-                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                    Role
-                  </p>
-                  <p className="mt-1 break-words font-medium text-foreground">
-                    {roleTarget}
-                  </p>
+              <div className="grid grid-cols-2 gap-3 border-t border-border/60 pt-3">
+                <div>
+                  <span className="text-muted-foreground">Target Role</span>
+                  <p className="mb-0 mt-0.5 font-semibold text-foreground">{roleTarget}</p>
                 </div>
-                <div className="rounded-xl bg-muted/40 p-3">
-                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                    Level
-                  </p>
-                  <p className="mt-1 font-medium text-foreground">{level}</p>
+                <div>
+                  <span className="text-muted-foreground">Level</span>
+                  <p className="mb-0 mt-0.5 font-semibold text-foreground">{level}</p>
                 </div>
               </div>
-              <p className="rounded-xl border border-primary/20 bg-primary/10 p-3 text-xs leading-5 text-primary">
-                Time zone: {localTimeZone}. The interview unlocks at this local
-                time.
+              <p className="mb-0 rounded-lg border border-primary/20 bg-primary/10 px-3 py-2 text-primary">
+                Time zone: {localTimeZone}. Prompts unlock automatically at start time.
               </p>
             </div>
-            <div className="mt-6 grid gap-3 sm:grid-cols-2">
+
+            <div className="mt-5 grid grid-cols-2 gap-2.5">
               <Button
                 type="button"
                 variant="outline"
-                className="h-11 w-full"
+                className="h-9 rounded-lg text-xs"
                 disabled={startMutation.isPending}
                 onClick={() => setPendingSlot(null)}
               >
@@ -1046,118 +1348,17 @@ export function InterviewSimulationCard({
               </Button>
               <Button
                 type="button"
-                className="h-11 w-full"
+                className="h-9 rounded-lg text-xs font-semibold shadow-sm shadow-primary/20"
                 loading={startMutation.isPending}
                 disabled={startMutation.isPending}
                 onClick={confirmPendingSlot}
               >
-                {startMutation.isPending ? "Booking" : "Confirm & Schedule"}
+                {startMutation.isPending ? "Booking..." : "Confirm & Book"}
               </Button>
             </div>
           </div>
         </div>
-      ) : null}
-    </Card>
-  );
-}
-
-const submitMutationIsBusy = (isPending: boolean, isQueued: boolean) =>
-  isPending || isQueued;
-
-function FeedbackList({ title, items }: { title: string; items: string[] }) {
-  return (
-    <div className="rounded-2xl border border-border/60 bg-muted/35 p-4">
-      <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-        {title}
-      </p>
-      <ul className="space-y-2 text-sm leading-6 text-foreground/80">
-        {items.length ? (
-          items.map((item) => (
-            <li key={item} className="rounded-xl bg-muted/40 p-3">
-              {item}
-            </li>
-          ))
-        ) : (
-          <li className="rounded-xl bg-muted/40 p-3">
-            No feedback returned for this area.
-          </li>
-        )}
-      </ul>
-    </div>
-  );
-}
-
-function QuestionFeedbackCard({
-  index,
-  question,
-  feedback,
-  focus,
-}: {
-  index: number;
-  question: InterviewQuestion;
-  feedback?: {
-    score: number;
-    whatWorked: string[];
-    improve: string[];
-    strongerAnswer: string;
-  };
-  focus: FeedbackFocus;
-}) {
-  return (
-    <div className="rounded-2xl border border-border/60 bg-muted/35 p-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
-            Question {index + 1}
-          </p>
-          <p className="mt-2 text-sm font-medium leading-6 text-foreground">
-            {question.prompt}
-          </p>
-        </div>
-        <span className="w-fit rounded-xl border border-primary/20 bg-primary/10 px-3 py-1 text-sm font-semibold text-primary">
-          {Math.round(feedback?.score ?? 0)}/100
-        </span>
-      </div>
-
-      <div className="mt-4 grid gap-4 lg:grid-cols-3">
-        {focus !== "weaknesses" ? (
-          <MiniFeedback title="What worked" items={feedback?.whatWorked ?? []} />
-        ) : null}
-        {focus !== "strengths" ? (
-          <MiniFeedback title="Improve" items={feedback?.improve ?? []} />
-        ) : null}
-        <div
-          className={cn(
-            "rounded-xl bg-muted/40 p-3",
-            focus !== "all" && "lg:col-span-2",
-          )}
-        >
-          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-            Stronger answer
-          </p>
-          <p className="text-sm leading-6 text-foreground/80">
-            {feedback?.strongerAnswer ??
-              "Add a clearer example, the action you took, and the result."}
-          </p>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function MiniFeedback({ title, items }: { title: string; items: string[] }) {
-  return (
-    <div className="rounded-xl bg-muted/40 p-3">
-      <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-        {title}
-      </p>
-      <ul className="space-y-2 text-sm leading-6 text-foreground/80">
-        {items.length ? (
-          items.map((item) => <li key={item}>{item}</li>)
-        ) : (
-          <li>More detail needed here.</li>
-        )}
-      </ul>
+      )}
     </div>
   );
 }

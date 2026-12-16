@@ -4,7 +4,9 @@ import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Activity, Calendar, Star } from "lucide-react";
+import { Activity, Award, Calendar, CalendarClock, CheckCircle2, Compass, Layers, Target, Zap } from "lucide-react";
+import { cn } from "@/shared/lib/utils";
+import { interviewApi } from "@/services/api/interview";
 import { DashboardShell } from "@/shared/components/layout/dashboard-shell";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -50,9 +52,12 @@ import { SecuritySessions } from "@/features/settings/components/security-sessio
 import { SettingsSectionShell } from "@/features/settings/components/settings-section-shell";
 import { useDashboardSummary } from "@/features/dashboard/hooks/use-dashboard-summary";
 
+type UserDashboardTab = "overview" | "goals" | "activity" | "tools";
+
 export function WorkspaceDashboardPage() {
   const user = useAuthStore((state) => state.user);
   const workspaceBase = useWorkspaceBase();
+  const [activeTab, setActiveTab] = useState<UserDashboardTab>("overview");
   const { data, isLoading, isError, error, refetch, isFetching } =
     useDashboardSummary();
   const careerContextQuery = useQuery({
@@ -89,46 +94,90 @@ export function WorkspaceDashboardPage() {
           onRetry={() => refetch()}
         />
       ) : (
-        <div className="space-y-8">
+        <div className="space-y-6">
           <DashboardHero name={displayName} summary={data} />
 
           <OnboardingProgressCard />
 
-          {careerContextQuery.isLoading ? (
-            <CareerReadinessPanelSkeleton />
-          ) : careerContextQuery.data ? (
-            <CareerReadinessPanel context={careerContextQuery.data} />
-          ) : (
-            <CareerReadinessPanelFallback
-              onRetry={() => {
-                void careerContextQuery.refetch();
-              }}
-            />
-          )}
-
-          <DashboardSummaryCards summary={data} />
-
-          <DashboardInsightsPanel insights={data.insights} trends={data.trends} />
-
-          <DashboardReminderCards reminders={data.reminders} />
-
-          <DashboardProfileCard />
-
-          <JobGoalPanel summary={data} />
-
-          <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
-            <DashboardSkillGaps gaps={data.topSkillGaps} />
-            <DashboardAiJobs jobs={data.processingAiJobs} />
+          {/* Clean Tabbed Dashboard Switcher */}
+          <div
+            role="tablist"
+            aria-label="Dashboard sections"
+            className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-border/70 bg-muted/40 p-1"
+          >
+            {(
+              [
+                { id: "overview", label: "Overview", icon: Layers },
+                { id: "goals", label: "Goals & Skill Gaps", icon: Target },
+                { id: "activity", label: "Activity & Signals", icon: Compass },
+                { id: "tools", label: "Quick Actions & Profile", icon: Zap },
+              ] as const
+            ).map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={cn(
+                    "inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors",
+                    isActive
+                      ? "bg-primary text-primary-foreground shadow-sm shadow-primary/25"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <Icon className="h-4 w-4" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
           </div>
 
-          <div className="grid gap-8 xl:grid-cols-[1.6fr_0.9fr]">
-            <div className="space-y-8">
-              <DashboardActivityFeed activity={data.recentActivity} />
+          {activeTab === "overview" && (
+            <div className="space-y-6">
+              <DashboardSummaryCards summary={data} />
 
-              <div className="grid gap-8 md:grid-cols-2">
+              {careerContextQuery.isLoading ? (
+                <CareerReadinessPanelSkeleton />
+              ) : careerContextQuery.data ? (
+                <CareerReadinessPanel context={careerContextQuery.data} />
+              ) : (
+                <CareerReadinessPanelFallback
+                  onRetry={() => {
+                    void careerContextQuery.refetch();
+                  }}
+                />
+              )}
+            </div>
+          )}
+
+          {activeTab === "goals" && (
+            <div className="space-y-6">
+              <JobGoalPanel summary={data} />
+              <DashboardInsightsPanel insights={data.insights} trends={data.trends} />
+              <DashboardSkillGaps gaps={data.topSkillGaps} />
+            </div>
+          )}
+
+          {activeTab === "activity" && (
+            <div className="space-y-6">
+              <DashboardReminderCards reminders={data.reminders} />
+              <div className="grid gap-6 xl:grid-cols-2">
+                <DashboardActivityFeed activity={data.recentActivity} />
+                <DashboardAiJobs jobs={data.processingAiJobs} />
+              </div>
+            </div>
+          )}
+
+          {activeTab === "tools" && (
+            <div className="space-y-6">
+              <div className="grid gap-6 md:grid-cols-2">
                 <ResumeUploadPanel />
                 <Card>
-                  <CardHeader className="flex items-center gap-3 border-b border-border/70 px-6 py-5">
+                  <CardHeader className="flex flex-row items-center gap-3 border-b border-border/70 px-6 py-5">
                     <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
                       <Calendar className="h-5 w-5" />
                     </div>
@@ -140,15 +189,11 @@ export function WorkspaceDashboardPage() {
                     <div className="flex h-14 w-14 items-center justify-center rounded-xl border border-border bg-muted/30">
                       <Activity className="h-7 w-7 text-muted-foreground" />
                     </div>
-                    <p className="max-w-[220px] text-sm leading-6 text-muted-foreground">
+                    <p className="mb-0 max-w-[240px] text-sm leading-6 text-muted-foreground">
                       Completed sessions feed directly into your interview
                       average and readiness score.
                     </p>
-                    <Button
-                      asChild
-                      variant="outline"
-                      className="px-5"
-                    >
+                    <Button asChild variant="outline" className="px-5">
                       <Link href={getWorkspaceHref(workspaceBase, "interview")}>
                         Start Practice
                       </Link>
@@ -156,39 +201,9 @@ export function WorkspaceDashboardPage() {
                   </CardContent>
                 </Card>
               </div>
+              <DashboardProfileCard />
             </div>
-
-            <Card>
-              <CardHeader className="flex items-center justify-between gap-3 border-b border-border/70 px-6 py-5">
-                <div>
-                  <h3 className="text-base font-semibold text-foreground">
-                    AI Career Chat
-                  </h3>
-                  <p className="text-sm text-muted-foreground">
-                    Chat guidance can contribute to future AI feedback and
-                    activity signals.
-                  </p>
-                </div>
-              </CardHeader>
-              <CardContent className="p-6">
-                <div className="space-y-4">
-                  <p className="text-sm text-muted-foreground">
-                    Use the AI assistant to generate resume bullets, practice
-                    answers, or explore opportunities.
-                  </p>
-                  <Button
-                    asChild
-                    variant="default"
-                    className="w-full"
-                  >
-                    <Link href={getWorkspaceHref(workspaceBase, "chat")}>
-                      Open AI Chat
-                    </Link>
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+          )}
         </div>
       )}
     </DashboardShell>
@@ -241,8 +256,34 @@ function InterviewPageContent() {
     queryFn: careerApi.getContext,
     staleTime: 30_000,
   });
+  const historyQuery = useQuery({
+    queryKey: ["interviews"],
+    queryFn: () => interviewApi.getHistory({ limit: 12 }),
+    staleTime: 10_000,
+  });
+
+  const sessions = historyQuery.data?.data ?? [];
+  const completedSessions = sessions.filter((s) => s.status === "COMPLETED");
+  const scheduledCount = sessions.filter(
+    (s) =>
+      s.status === "SCHEDULED" &&
+      Boolean(s.scheduledAt) &&
+      new Date(s.scheduledAt as string).getTime() > Date.now(),
+  ).length;
+  const scoredSessions = completedSessions.filter(
+    (s) => typeof s.score === "number" && !Number.isNaN(s.score),
+  );
+  const averageScore = scoredSessions.length
+    ? Math.round(
+        scoredSessions.reduce((acc, s) => acc + (s.score ?? 0), 0) /
+          scoredSessions.length,
+      )
+    : Math.round(careerContextQuery.data?.interview.latestScore ?? 0);
+
+  const topicParam = searchParams.get("topic")?.trim();
   const initialRole =
     searchParams.get("role") ??
+    topicParam ??
     careerContextQuery.data?.roadmap.targetRole ??
     careerContextQuery.data?.resume.inferredTargetRole ??
     undefined;
@@ -253,48 +294,119 @@ function InterviewPageContent() {
     undefined;
 
   return (
-    <DashboardShell title="Interview Practice">
-      <div className="space-y-8">
-        <WalkthroughTip
-          title="Interview walkthrough"
-          description="Start with the role suggested by your resume or roadmap, answer each prompt, then review feedback to improve readiness."
-        />
-        <div className="grid gap-8 lg:grid-cols-[1.8fr_1fr]">
-          <InterviewSimulationCard
-            activeSessionId={activeSessionId}
-            onSessionChange={setActiveSessionId}
-            initialRole={initialRole}
-            initialLevel={initialLevel}
-          />
+    <DashboardShell
+      title="Interview Studio"
+      description="Configure tailored mock interviews, practice in distraction-free step mode, and review AI coaching feedback."
+    >
+      <div className="space-y-6 pb-8">
+        {/* 4-Card Interview Studio KPI Strip */}
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <Card className="rounded-xl border border-border/70 bg-card shadow-sm">
+            <CardContent className="p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="mb-0 text-xs font-medium text-muted-foreground">
+                    Completed Sessions
+                  </p>
+                  <p className="mb-0 mt-2 text-2xl font-bold tracking-tight text-foreground tabular-nums">
+                    {completedSessions.length}
+                  </p>
+                </div>
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
+                  <CheckCircle2 className="h-4 w-4" />
+                </div>
+              </div>
+              <p className="mb-0 mt-3 text-xs text-muted-foreground tabular-nums">
+                {sessions.length} total session{sessions.length === 1 ? "" : "s"} recorded
+              </p>
+            </CardContent>
+          </Card>
 
-          <div className="space-y-8">
+          <Card className="rounded-xl border border-border/70 bg-card shadow-sm">
+            <CardContent className="p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="mb-0 text-xs font-medium text-muted-foreground">
+                    Average Score
+                  </p>
+                  <p className="mb-0 mt-2 text-2xl font-bold tracking-tight text-foreground tabular-nums">
+                    {averageScore > 0 ? `${averageScore} / 100` : "—"}
+                  </p>
+                </div>
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
+                  <Award className="h-4 w-4" />
+                </div>
+              </div>
+              <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-primary/15">
+                <div
+                  className="h-full rounded-full bg-primary transition-all duration-500"
+                  style={{ width: `${Math.max(0, Math.min(averageScore, 100))}%` }}
+                />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="rounded-xl border border-border/70 bg-card shadow-sm">
+            <CardContent className="p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="mb-0 text-xs font-medium text-muted-foreground">
+                    Upcoming Bookings
+                  </p>
+                  <p className="mb-0 mt-2 text-2xl font-bold tracking-tight text-foreground tabular-nums">
+                    {scheduledCount}
+                  </p>
+                </div>
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
+                  <CalendarClock className="h-4 w-4" />
+                </div>
+              </div>
+              <p className="mb-0 mt-3 text-xs text-muted-foreground">
+                {scheduledCount > 0
+                  ? "View live countdown in Session Library"
+                  : "Practice anytime or book a slot"}
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className="rounded-xl border border-border/70 bg-card shadow-sm">
+            <CardContent className="p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="mb-0 text-xs font-medium text-muted-foreground">
+                    Target Track
+                  </p>
+                  <p className="mb-0 mt-2 truncate text-lg font-bold tracking-tight text-foreground">
+                    {initialRole || "General Practice"}
+                  </p>
+                </div>
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
+                  <Target className="h-4 w-4" />
+                </div>
+              </div>
+              <p className="mb-0 mt-3 truncate text-xs text-muted-foreground">
+                {initialLevel ? `${initialLevel} level calibration` : "Auto-detected from profile"}
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Studio Stage + Session Library Rail */}
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+          <div className="min-w-0">
+            <InterviewSimulationCard
+              activeSessionId={activeSessionId}
+              onSessionChange={setActiveSessionId}
+              initialRole={initialRole}
+              initialLevel={initialLevel}
+            />
+          </div>
+
+          <div className="min-w-0">
             <InterviewHistory
               activeSessionId={activeSessionId}
               onSelectSession={setActiveSessionId}
             />
-
-            <Card>
-              <CardContent className="space-y-6 p-6">
-                <div className="flex items-center justify-between gap-4">
-                  <Star className="h-8 w-8 text-primary" />
-                  <div className="rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
-                    Premium
-                  </div>
-                </div>
-                <div>
-                  <h3 className="mb-3 text-xl font-semibold text-foreground">
-                    Upgrade to Premium
-                  </h3>
-                  <p className="text-sm leading-relaxed text-muted-foreground">
-                    Access advanced interview simulations and detailed
-                    performance analytics.
-                  </p>
-                </div>
-                <Button className="w-full">
-                  Upgrade Plan
-                </Button>
-              </CardContent>
-            </Card>
           </div>
         </div>
       </div>
