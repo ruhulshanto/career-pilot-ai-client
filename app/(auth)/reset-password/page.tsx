@@ -15,11 +15,10 @@ import {
   resetPasswordSchema,
   type ResetPasswordSchema,
 } from "@/features/auth/schemas/auth-schema";
-import { BrandLogo } from "@/shared/components/layout/brand-logo";
 
 export default function ResetPasswordPage() {
   return (
-    <Suspense fallback={<div className="w-full rounded-xl border border-border/80 bg-card/95 p-6 text-center shadow-xl shadow-elevation/10">Loading reset form...</div>}>
+    <Suspense fallback={<div className="w-full py-6 text-center text-sm text-muted-foreground">Loading reset form...</div>}>
       <ResetPasswordContent />
     </Suspense>
   );
@@ -54,13 +53,12 @@ function ResetPasswordContent() {
   });
 
   return (
-    <div className="w-full rounded-xl border border-border/80 bg-card/95 p-5 shadow-xl shadow-elevation/10 backdrop-blur-xl sm:p-6 xl:p-7">
-      <div className="mb-6 text-center">
-        <div className="mx-auto mb-6 flex justify-center">
-          <BrandLogo className="hover:scale-105" />
-        </div>
-        <h1 className="mb-2 text-2xl font-bold text-foreground sm:text-3xl">Create new password</h1>
-        <p className="text-sm text-muted-foreground">
+    <div className="w-full space-y-5">
+      <div className="space-y-1">
+        <h1 className="mb-0 text-2xl font-bold tracking-tight text-foreground">
+          Create new password
+        </h1>
+        <p className="mb-0 text-xs text-muted-foreground sm:text-sm">
           Choose a strong password to protect your career workspace.
         </p>
       </div>

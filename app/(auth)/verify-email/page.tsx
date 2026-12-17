@@ -7,13 +7,12 @@ import { CheckCircle2, Loader2, XCircle } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { useToast } from "@/shared/hooks/use-toast";
 import { authApi } from "@/services/auth/auth-api";
-import { BrandLogo } from "@/shared/components/layout/brand-logo";
 
 type VerifyState = "loading" | "success" | "error";
 
 export default function VerifyEmailPage() {
   return (
-    <Suspense fallback={<div className="w-full rounded-xl border border-border/80 bg-card/95 p-6 text-center shadow-xl shadow-elevation/10">Checking verification link...</div>}>
+    <Suspense fallback={<div className="w-full py-6 text-center text-sm text-muted-foreground">Checking verification link...</div>}>
       <VerifyEmailContent />
     </Suspense>
   );
@@ -67,11 +66,8 @@ function VerifyEmailContent() {
     state === "loading" ? Loader2 : state === "success" ? CheckCircle2 : XCircle;
 
   return (
-    <div className="w-full rounded-xl border border-border/80 bg-card/95 p-5 text-center shadow-xl shadow-elevation/10 backdrop-blur-xl sm:p-6 xl:p-7">
-      <div className="mx-auto mb-8 flex justify-center">
-        <BrandLogo className="hover:scale-105" />
-      </div>
-      <div className="mb-6 flex justify-center">
+    <div className="w-full space-y-5 py-2 text-center">
+      <div className="flex justify-center">
         <Icon
           className={`h-12 w-12 ${
             state === "loading"

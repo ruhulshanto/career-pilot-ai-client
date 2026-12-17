@@ -12,7 +12,6 @@ import {
   forgotPasswordSchema,
   type ForgotPasswordSchema,
 } from "@/features/auth/schemas/auth-schema";
-import { BrandLogo } from "@/shared/components/layout/brand-logo";
 
 export default function ForgotPasswordPage() {
   const { toast } = useToast();
@@ -39,13 +38,12 @@ export default function ForgotPasswordPage() {
   });
 
   return (
-    <div className="w-full rounded-xl border border-border/80 bg-card/95 p-5 shadow-xl shadow-elevation/10 backdrop-blur-xl sm:p-6 xl:p-7">
-      <div className="mb-6 text-center">
-        <div className="mx-auto mb-6 flex justify-center">
-          <BrandLogo className="hover:scale-105" />
-        </div>
-        <h1 className="mb-2 text-2xl font-bold text-foreground sm:text-3xl">Reset password</h1>
-        <p className="text-sm text-muted-foreground">
+    <div className="w-full space-y-5">
+      <div className="space-y-1">
+        <h1 className="mb-0 text-2xl font-bold tracking-tight text-foreground">
+          Reset password
+        </h1>
+        <p className="mb-0 text-xs text-muted-foreground sm:text-sm">
           Enter your email and we will send a secure reset link.
         </p>
       </div>
